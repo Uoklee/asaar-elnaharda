@@ -1,23 +1,111 @@
-import json,urllib.request,datetime
+import json,urllib.request,datetime,html
+BASE="https://uoklee.github.io/asaar-elnaharda/"
+YT="https://youtube.com/@meridianworldtv"
 def get(u):
     r=urllib.request.Request(u,headers={"User-Agent":"asaar-elnaharda-site/1.0"})
     return json.load(urllib.request.urlopen(r,timeout=20))
+esc=html.escape
 feed=get("https://getdaleelak.com/api/v1/feed.json")
 A={a["id"]:a for a in feed["assets"]}
-g=A["GOLD21K-EGP"]; u=A["USD-EGP"]
-gs=[s for s in g["sellers"] if s.get("sell")]
-gl=[s["sell"] for s in gs]
+w=get("https://api.open-meteo.com/v1/forecast?latitude=30.04&longitude=31.24&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=Africa/Cairo&forecast_days=7")["daily"]
+now=datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=2)))
+UPD=now.strftime("%Y-%m-%d %H:%M")
+def n(x,d=0): return f"{x:,.{d}f}"
+def name(s): return s.get("sellerAr") or s["seller"]
+CSS="""*{box-sizing:border-box}body{margin:0;font-family:system-ui,"Segoe UI",Tahoma,sans-serif;background:#f6f4ee;color:#1d1d1b;line-height:1.7}
+header{background:#14342b;color:#fff;padding:20px 16px}header a{color:#fff;text-decoration:none}header h1{margin:0;font-size:24px}header p{margin:6px 0 0;opacity:.8;font-size:14px}
+nav{display:flex;gap:8px;overflow-x:auto;padding:10px 16px;background:#fff;border-bottom:1px solid #ddd}nav a{white-space:nowrap;padding:6px 14px;border-radius:99px;background:#eee;color:#14342b;text-decoration:none;font-size:14px}
+main{max-width:900px;margin:auto;padding:16px}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+.card{background:#fff;border-radius:14px;padding:16px;box-shadow:0 1px 3px #0001}.card h2{margin:0 0 8px;font-size:16px;color:#14342b}.card a{color:inherit;text-decoration:none}
+.big{font-size:28px;font-weight:700}.sub{font-size:13px;color:#666;margin-top:4px}
+table{width:100%;border-collapse:collapse;background:#fff;border-radius:12px;overflow:hidden;margin:10px 0}td,th{padding:10px;border-bottom:1px solid #eee;text-align:right;font-size:14px}
+footer{padding:24px 16px;text-align:center;color:#666;font-size:12px}.yt{display:block;background:#c4302b;color:#fff;text-align:center;padding:12px;border-radius:12px;text-decoration:none;margin-top:16px}
+h2{margin-top:24px}p{margin:8px 0}"""
+NAV=[("index.html","الرئيسية"),("gold.html","الذهب"),("dollar.html","الدولار"),("weather.html","الطقس"),("metro.html","المترو")]
+def page(fn,title,desc,body,h1=None):
+    nav="".join(f'<a href="{f}">{t}</a>' for f,t in NAV)
+    out=f'''<!doctype html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{esc(title)}</title><meta name="description" content="{esc(desc)}"><link rel="canonical" href="{BASE}{fn if fn!='index.html' else ''}">
+<style>{CSS}</style></head><body>
+<header><h1><a href="index.html">{esc(h1 or "أسعار النهاردة")}</a></h1><p>ذهب، دولار، طقس، ومترو القاهرة. بتتحدث كل يوم.</p></header>
+<nav>{nav}</nav><main>{body}
+<a class="yt" href="{YT}" rel="noopener">شوف الشورتات على يوتيوب</a></main>
+<footer>آخر تحديث: {UPD} (توقيت القاهرة)<br>أسعار الذهب والدولار من <a href="https://getdaleelak.com" rel="noopener">دليلك (getdaleelak.com)</a>، الطقس من <a href="https://open-meteo.com" rel="noopener">Open-Meteo</a>، المترو من <a href="https://www.cairo.gov.eg/ar/governorate-services/transportation-services/metro/metro-tickets/" rel="noopener">محافظة القاهرة</a>. الأسعار استرشادية وليست نصيحة مالية، أكد مع البائع قبل الشراء.<br><a href="about.html">عن الموقع</a> · <a href="privacy.html">سياسة الخصوصية</a></footer>
+</body></html>'''
+    open(fn,"w",encoding="utf-8").write(out)
+# data
+g21=A["GOLD21K-EGP"]; g24=A["GOLD24K-EGP"]; g18=A["GOLD18K-EGP"]; gp=A["GOLDPOUND-EGP"]; u=A["USD-EGP"]
+gs=[s for s in g21["sellers"] if s.get("sell")]; gl=sorted(s["sell"] for s in gs); gold=gl[len(gl)//2]
 nbe=[s for s in u["sellers"] if "NBE" in s["seller"]]
 usd=nbe[0]["sell"] if nbe else u["directions"]["sell"]["best"]["value"]
 us=[s["sell"] for s in u["sellers"] if s.get("sell")]
-w=get("https://api.open-meteo.com/v1/forecast?latitude=30.04&longitude=31.24&daily=temperature_2m_max,temperature_2m_min&timezone=Africa/Cairo&forecast_days=1")["daily"]
-gold=sorted(gl)[len(gl)//2]
-t=open("template.html",encoding="utf-8").read()
-now=datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=2)))
-vals={"GOLDSELL":f"{gold:,.0f}","GOLDLO":f"{min(gl):,.0f}","GOLDHI":f"{max(gl):,.0f}","GOLDGLOBAL":f"{g['global']['value']:,.0f}","GOLDSELLERS":"، ".join(s["seller"] for s in gs),
-"USD":f"{usd:.2f}","USDLO":f"{min(us):.2f}","USDHI":f"{max(us):.2f}",
-"TMAX":f"{w['temperature_2m_max'][0]:.0f}","TMIN":f"{w['temperature_2m_min'][0]:.0f}","UPDATED":now.strftime("%Y-%m-%d %H:%M")}
-for k,v in vals.items(): t=t.replace("{{"+k+"}}",v)
-assert "{{" not in t
-open("index.html","w",encoding="utf-8").write(t)
-print(vals)
+tmax=w["temperature_2m_max"][0]; tmin=w["temperature_2m_min"][0]
+# index
+body=f'''<div class="grid">
+<div class="card"><h2><a href="gold.html">🥇 الذهب عيار 21</a></h2><div class="big">{n(gold)} جنيه</div><div class="sub">للجرام، سعر البيع عند {len(gs)} محلات، من {n(min(gl))} إلى {n(max(gl))}. السعر العالمي المحسوب {n(g21["global"]["value"])}.</div></div>
+<div class="card"><h2><a href="dollar.html">💵 الدولار</a></h2><div class="big">{usd:.2f} جنيه</div><div class="sub">سعر البيع في البنك الأهلي المصري. في البنوك من {min(us):.2f} إلى {max(us):.2f}.</div></div>
+<div class="card"><h2><a href="weather.html">⛅ طقس القاهرة</a></h2><div class="big">{tmax:.0f}° / {tmin:.0f}°</div><div class="sub">العظمى والصغرى النهاردة.</div></div>
+<div class="card"><h2><a href="metro.html">🚇 المترو</a></h2><div class="big">10 إلى 20 جنيه</div><div class="sub">حسب عدد المحطات.</div></div>
+</div>
+<h2>صفحات الأسعار</h2><p>كل صفحة فيها الجدول الكامل والمصدر: <a href="gold.html">أسعار الذهب</a>، <a href="dollar.html">سعر الدولار</a>، <a href="weather.html">طقس القاهرة</a>، <a href="metro.html">أسعار تذاكر المترو</a>.</p>'''
+page("index.html","أسعار النهاردة | الذهب والدولار والطقس والمترو في مصر","أسعار الذهب عيار 21 والدولار في مصر وطقس القاهرة وأسعار تذاكر المترو، بتتحدث كل يوم.",body)
+# gold
+def goldtable(a,label):
+    rows="".join(f'<tr><td>{esc(name(s))}</td><td>{n(s["buy"],2)}</td><td>{n(s["sell"],2)}</td></tr>' for s in a["sellers"] if s.get("buy") and s.get("sell"))
+    return f'<h2>{label}</h2><table><tr><th>المحل</th><th>شراء منك</th><th>بيع لك</th></tr>{rows}</table>' if rows else ""
+body=f'''<h2>سعر الذهب النهاردة في مصر</h2>
+<p>عيار 21 يتراوح بين {n(min(gl))} و{n(max(gl))} جنيه للجرام (سعر البيع للمشتري). السعر العالمي محسوباً بالجنيه: {n(g21["global"]["value"])} جنيه للجرام. الفرق بين السعرين راجع للمصنعية وهامش المحلات.</p>
+<p>"بيع لك" هو اللي بتدفعه لما تشتري، و"شراء منك" هو اللي المحل بيدفعه لما تبيع له.</p>
+{goldtable(g21,"عيار 21 (جنيه للجرام)")}{goldtable(g24,"عيار 24 (جنيه للجرام)")}{goldtable(g18,"عيار 18 (جنيه للجرام)")}{goldtable(gp,"الجنيه الذهب (جنيه)")}
+<p>المصدر: <a href="https://getdaleelak.com" rel="noopener">دليلك</a>. الأسعار استرشادية، اتأكد من المحل قبل الشراء أو البيع.</p>'''
+page("gold.html","سعر الذهب النهاردة في مصر عيار 21 و24 و18","أسعار الذهب في مصر النهاردة لعيار 21 و24 و18 والجنيه الذهب عند أكتر من محل، بتتحدث كل يوم.",body)
+# dollar
+rows="".join(f'<tr><td>{esc(name(s))}</td><td>{s["buy"]:.2f}</td><td>{s["sell"]:.2f}</td></tr>' for s in u["sellers"] if s.get("buy") and s.get("sell"))
+bm=u.get("benchmark") or {}
+bmtxt=f'<p>السعر الرسمي المرجعي: شراء {bm["buy"]:.2f}، بيع {bm["sell"]:.2f} جنيه.</p>' if bm.get("buy") else ""
+body=f'''<h2>سعر الدولار النهاردة في البنوك المصرية</h2>
+<p>سعر البيع في البنك الأهلي المصري {usd:.2f} جنيه. في البنوك الأخرى من {min(us):.2f} إلى {max(us):.2f} جنيه. السعر العالمي {u["global"]["value"]:.2f} جنيه.</p>{bmtxt}
+<table><tr><th>البنك</th><th>شراء منك</th><th>بيع لك</th></tr>{rows}</table>
+<p>المصدر: <a href="https://getdaleelak.com" rel="noopener">دليلك</a>. الأسعار استرشادية، اسأل البنك قبل أي معاملة.</p>'''
+page("dollar.html","سعر الدولار النهاردة في البنوك المصرية","سعر الدولار مقابل الجنيه المصري النهاردة في البنك الأهلي وباقي البنوك، شراء وبيع.",body)
+# weather
+days=["الاثنين","الثلاثاء","الأربعاء","الخميس","الجمعة","السبت","الأحد"]
+rows=""
+for i,d in enumerate(w["time"]):
+    dt=datetime.date.fromisoformat(d); p=w["precipitation_probability_max"][i]
+    rows+=f'<tr><td>{days[dt.weekday()]} {d}</td><td>{w["temperature_2m_max"][i]:.0f}°</td><td>{w["temperature_2m_min"][i]:.0f}°</td><td>{"-" if p is None else f"{p:.0f}%"}</td></tr>'
+body=f'''<h2>طقس القاهرة لمدة 7 أيام</h2>
+<p>النهاردة العظمى {tmax:.0f}° والصغرى {tmin:.0f}° مئوية.</p>
+<table><tr><th>اليوم</th><th>العظمى</th><th>الصغرى</th><th>احتمال المطر</th></tr>{rows}</table>
+<p>المصدر: <a href="https://open-meteo.com" rel="noopener">Open-Meteo</a>، إحداثيات وسط القاهرة.</p>'''
+page("weather.html","طقس القاهرة النهاردة وتوقعات 7 أيام","درجات الحرارة العظمى والصغرى واحتمال المطر في القاهرة للأيام السبعة الجاية.",body)
+# metro
+body='''<h2>أسعار تذاكر مترو الأنفاق</h2>
+<p>سعر التذكرة بيتحدد بعدد المحطات اللي بتقطعها.</p>
+<table><tr><th>المسافة</th><th>جمهور</th><th>كبار السن فوق 60 والجيش والشرطة</th><th>ذوي الاحتياجات الخاصة</th></tr>
+<tr><td>9 محطات</td><td>10 جنيه</td><td>5 جنيه</td><td>5 جنيه</td></tr>
+<tr><td>16 محطة</td><td>12 جنيه</td><td>6 جنيه</td><td>5 جنيه</td></tr>
+<tr><td>23 محطة</td><td>15 جنيه</td><td>8 جنيه</td><td>5 جنيه</td></tr>
+<tr><td>39 محطة</td><td>20 جنيه</td><td>10 جنيه</td><td>5 جنيه</td></tr></table>
+<h2>الاشتراك الشهري (جمهور)</h2>
+<table><tr><th>المناطق</th><th>السعر</th></tr><tr><td>منطقة</td><td>390 جنيه</td></tr><tr><td>منطقتين</td><td>440 جنيه</td></tr><tr><td>ثلاث أو أربع مناطق</td><td>510 جنيه</td></tr><tr><td>خمس أو ست مناطق</td><td>600 جنيه</td></tr></table>
+<p>المصدر: <a href="https://www.cairo.gov.eg/ar/governorate-services/transportation-services/metro/metro-tickets/" rel="noopener">بوابة محافظة القاهرة</a>. الأسعار بتتغير بقرار من الجهة المسؤولة، راجع الموقع الرسمي أو شباك التذاكر.</p>'''
+page("metro.html","أسعار تذاكر مترو الأنفاق في القاهرة","أسعار تذاكر مترو القاهرة حسب عدد المحطات والاشتراك الشهري، من موقع محافظة القاهرة.",body)
+# about / privacy
+body=f'''<h2>عن الموقع</h2>
+<p>"أسعار النهاردة" موقع بيجمع في صفحة واحدة أسعار الذهب والدولار في مصر وطقس القاهرة وأسعار تذاكر المترو. الأرقام بتتحدث تلقائياً كذا مرة في اليوم من مصادر مذكورة تحت كل جدول.</p>
+<p>الموقع تابع لقناة يوتيوب <a href="{YT}" rel="noopener">Meridian World TV</a>، اللي بتنزل شورتات يومية بنفس المواضيع.</p>
+<p>الأسعار استرشادية وللمعلومات فقط، وليست نصيحة مالية أو استثمارية. اتأكد دايماً من البائع أو البنك قبل أي معاملة.</p>'''
+page("about.html","عن موقع أسعار النهاردة","تعرف على موقع أسعار النهاردة ومصادر بياناته.",body)
+body='''<h2>سياسة الخصوصية</h2>
+<p>الموقع ما بيطلبش منك تسجيل ولا بيجمع اسمك أو بريدك أو أي بيانات شخصية بنفسه.</p>
+<p>الموقع مستضاف على GitHub Pages، ومزود الاستضافة ممكن يسجل بيانات تقنية زي عنوان IP لأغراض التشغيل والأمان، حسب سياسته.</p>
+<p>لو فعّلنا إعلانات جوجل (Google AdSense) مستقبلاً، جوجل وشركاؤها ممكن يستخدموا ملفات تعريف الارتباط (كوكيز) لعرض إعلانات بناءً على زياراتك لهذا الموقع ومواقع أخرى. تقدر تتحكم في ده من إعدادات إعلانات جوجل، وتقدر تمنع الكوكيز من إعدادات متصفحك.</p>
+<p>الموقع بيحمّل بياناته من مصادر خارجية مذكورة في أسفل الصفحات، ولا بيشارك معاها بيانات عنك.</p>
+<p>أي تغيير في السياسة هيتنشر على هذه الصفحة.</p>'''
+page("privacy.html","سياسة الخصوصية | أسعار النهاردة","سياسة الخصوصية وملفات تعريف الارتباط في موقع أسعار النهاردة.",body)
+urls="".join(f"<url><loc>{BASE}{'' if f=='index.html' else f}</loc></url>" for f in ["index.html","gold.html","dollar.html","weather.html","metro.html","about.html","privacy.html"])
+open("sitemap.xml","w").write(f'<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">{urls}</urlset>')
+open("robots.txt","w").write(f"User-agent: *\nAllow: /\nSitemap: {BASE}sitemap.xml\n")
+print("ok",gold,usd,tmax)
