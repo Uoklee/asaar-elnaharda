@@ -27,7 +27,7 @@ def page(fn,title,desc,body,h1=None):
     out=f'''<!doctype html>
 <html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{esc(title)}</title><meta name="description" content="{esc(desc)}"><link rel="canonical" href="{BASE}{fn if fn!='index.html' else ''}">
-<style>{CSS}</style></head><body>
+<style>{CSS}</style><script data-goatcounter="https://asaar-elnaharda.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script></head><body>
 <header><h1><a href="index.html">{esc(h1 or "أسعار النهاردة")}</a></h1><p>ذهب، دولار، طقس، ومترو القاهرة. بتتحدث كل يوم.</p></header>
 <nav>{nav}</nav><main>{body}
 <a class="yt" href="{YT}" rel="noopener">شوف الشورتات على يوتيوب</a></main>
@@ -116,7 +116,7 @@ body=f'''<h2>عن الموقع</h2>
 <p>الأسعار استرشادية وللمعلومات فقط، وليست نصيحة مالية أو استثمارية. اتأكد دايماً من البائع أو البنك قبل أي معاملة.</p>'''
 page("about.html","عن موقع أسعار النهاردة","تعرف على موقع أسعار النهاردة ومصادر بياناته.",body)
 body='''<h2>سياسة الخصوصية</h2>
-<p>الموقع ما بيطلبش منك تسجيل ولا بيجمع اسمك أو بريدك أو أي بيانات شخصية بنفسه.</p>
+<p>الموقع ما بيطلبش منك تسجيل ولا بيجمع اسمك أو بريدك. بنستخدم GoatCounter لعدّ الزيارات، وهو بيعدّ الزيارات من غير كوكيز ومن غير تخزين بيانات شخصية دائمة.</p>
 <p>الموقع مستضاف على GitHub Pages، ومزود الاستضافة ممكن يسجل بيانات تقنية زي عنوان IP لأغراض التشغيل والأمان، حسب سياسته.</p>
 <p>لو فعّلنا إعلانات جوجل (Google AdSense) مستقبلاً، جوجل وشركاؤها ممكن يستخدموا ملفات تعريف الارتباط (كوكيز) لعرض إعلانات بناءً على زياراتك لهذا الموقع ومواقع أخرى. تقدر تتحكم في ده من إعدادات إعلانات جوجل، وتقدر تمنع الكوكيز من إعدادات متصفحك.</p>
 <p>الموقع بيحمّل بياناته من مصادر خارجية مذكورة في أسفل الصفحات، ولا بيشارك معاها بيانات عنك.</p>
