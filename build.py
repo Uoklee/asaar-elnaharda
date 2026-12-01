@@ -21,7 +21,7 @@ main{max-width:900px;margin:auto;padding:16px}.grid{display:grid;grid-template-c
 table{width:100%;border-collapse:collapse;background:#fff;border-radius:12px;overflow:hidden;margin:10px 0}td,th{padding:10px;border-bottom:1px solid #eee;text-align:right;font-size:14px}
 footer{padding:24px 16px;text-align:center;color:#666;font-size:12px}.yt{display:block;background:#c4302b;color:#fff;text-align:center;padding:12px;border-radius:12px;text-decoration:none;margin-top:16px}
 h2{margin-top:24px}p{margin:8px 0}"""
-NAV=[("index.html","الرئيسية"),("gold.html","الذهب"),("dollar.html","الدولار"),("weather.html","الطقس"),("metro.html","المترو")]
+NAV=[("index.html","الرئيسية"),("gold.html","الذهب"),("dollar.html","الدولار"),("weather.html","الطقس"),("egypt-weather.html","طقس المحافظات"),("metro.html","المترو")]
 def page(fn,title,desc,body,h1=None):
     nav="".join(f'<a href="{f}">{t}</a>' for f,t in NAV)
     out=f'''<!doctype html>
@@ -48,7 +48,7 @@ body=f'''<div class="grid">
 <div class="card"><h2><a href="weather.html">⛅ طقس القاهرة</a></h2><div class="big">{tmax:.0f}° / {tmin:.0f}°</div><div class="sub">العظمى والصغرى النهاردة.</div></div>
 <div class="card"><h2><a href="metro.html">🚇 المترو</a></h2><div class="big">10 إلى 20 جنيه</div><div class="sub">حسب عدد المحطات.</div></div>
 </div>
-<h2>صفحات الأسعار</h2><p>كل صفحة فيها الجدول الكامل والمصدر: <a href="gold.html">أسعار الذهب</a>، <a href="dollar.html">سعر الدولار</a>، <a href="weather.html">طقس القاهرة</a>، <a href="metro.html">أسعار تذاكر المترو</a>.</p>'''
+<h2>صفحات الأسعار</h2><p>كل صفحة فيها الجدول الكامل والمصدر: <a href="gold.html">أسعار الذهب</a>، <a href="dollar.html">سعر الدولار</a>، <a href="weather.html">طقس القاهرة</a>، <a href="egypt-weather.html">طقس كل المحافظات</a>، <a href="metro.html">أسعار تذاكر المترو</a>.</p>'''
 page("index.html","أسعار النهاردة | الذهب والدولار والطقس والمترو في مصر","أسعار الذهب عيار 21 والدولار في مصر وطقس القاهرة وأسعار تذاكر المترو، بتتحدث كل يوم.",body)
 # gold
 def goldtable(a,label):
@@ -92,6 +92,23 @@ body='''<h2>أسعار تذاكر مترو الأنفاق</h2>
 <table><tr><th>المناطق</th><th>السعر</th></tr><tr><td>منطقة</td><td>390 جنيه</td></tr><tr><td>منطقتين</td><td>440 جنيه</td></tr><tr><td>ثلاث أو أربع مناطق</td><td>510 جنيه</td></tr><tr><td>خمس أو ست مناطق</td><td>600 جنيه</td></tr></table>
 <p>المصدر: <a href="https://www.cairo.gov.eg/ar/governorate-services/transportation-services/metro/metro-tickets/" rel="noopener">بوابة محافظة القاهرة</a>. الأسعار بتتغير بقرار من الجهة المسؤولة، راجع الموقع الرسمي أو شباك التذاكر.</p>'''
 page("metro.html","أسعار تذاكر مترو الأنفاق في القاهرة","أسعار تذاكر مترو القاهرة حسب عدد المحطات والاشتراك الشهري، من موقع محافظة القاهرة.",body)
+
+# governorates
+GOV=[("القاهرة",30.04,31.24),("الجيزة",30.01,31.21),("الإسكندرية",31.20,29.92),("القليوبية",30.47,31.18),("بورسعيد",31.27,32.30),("السويس",29.97,32.55),("دمياط",31.42,31.81),("الدقهلية",31.04,31.38),("الشرقية",30.59,31.50),("الغربية",30.79,31.00),("كفر الشيخ",31.11,30.94),("المنوفية",30.56,31.01),("البحيرة",31.04,30.47),("الإسماعيلية",30.60,32.27),("الفيوم",29.31,30.84),("بني سويف",29.07,31.10),("المنيا",28.11,30.75),("أسيوط",27.18,31.18),("سوهاج",26.56,31.70),("قنا",26.16,32.72),("الأقصر",25.70,32.64),("أسوان",24.09,32.90),("البحر الأحمر",27.26,33.81),("الوادي الجديد",25.45,30.55),("مطروح",31.35,27.24),("شمال سيناء",31.13,33.80),("جنوب سيناء",28.24,33.62)]
+assert len(GOV)==27 and len({g[0] for g in GOV})==27
+WC={0:"صافي",1:"صافي غالباً",2:"غائم جزئياً",3:"غائم",45:"شبورة",48:"شبورة",51:"رذاذ خفيف",53:"رذاذ",55:"رذاذ كثيف",61:"مطر خفيف",63:"مطر",65:"مطر غزير",71:"ثلج خفيف",73:"ثلج",75:"ثلج كثيف",80:"زخات مطر خفيفة",81:"زخات مطر",82:"زخات مطر غزيرة",95:"عواصف رعدية",96:"عواصف رعدية وبرد",99:"عواصف رعدية وبرد"}
+lat=",".join(str(g[1]) for g in GOV); lon=",".join(str(g[2]) for g in GOV)
+gw=get(f"https://api.open-meteo.com/v1/forecast?latitude={lat}&longitude={lon}&daily=temperature_2m_max,temperature_2m_min,weather_code&timezone=Africa/Cairo&forecast_days=1")
+assert isinstance(gw,list) and len(gw)==27
+rows=""
+for (nm,_,_),r in zip(GOV,gw):
+    d=r["daily"]; c=d["weather_code"][0]
+    rows+=f'<tr><td>{nm}</td><td>{d["temperature_2m_max"][0]:.0f}°</td><td>{d["temperature_2m_min"][0]:.0f}°</td><td>{WC.get(c,"غير متاح")}</td></tr>'
+body=f'''<h2>طقس محافظات مصر النهاردة</h2>
+<p>درجات الحرارة العظمى والصغرى وحالة الجو في 27 محافظة، محسوبة لعاصمة كل محافظة.</p>
+<table><tr><th>المحافظة</th><th>العظمى</th><th>الصغرى</th><th>الحالة</th></tr>{rows}</table>
+<p>المصدر: <a href="https://open-meteo.com" rel="noopener">Open-Meteo</a>.</p>'''
+page("egypt-weather.html","طقس محافظات مصر النهاردة","درجات الحرارة العظمى والصغرى وحالة الطقس في كل محافظات مصر السبع والعشرين النهاردة.",body)
 # about / privacy
 body=f'''<h2>عن الموقع</h2>
 <p>"أسعار النهاردة" موقع بيجمع في صفحة واحدة أسعار الذهب والدولار في مصر وطقس القاهرة وأسعار تذاكر المترو. الأرقام بتتحدث تلقائياً كذا مرة في اليوم من مصادر مذكورة تحت كل جدول.</p>
@@ -105,7 +122,7 @@ body='''<h2>سياسة الخصوصية</h2>
 <p>الموقع بيحمّل بياناته من مصادر خارجية مذكورة في أسفل الصفحات، ولا بيشارك معاها بيانات عنك.</p>
 <p>أي تغيير في السياسة هيتنشر على هذه الصفحة.</p>'''
 page("privacy.html","سياسة الخصوصية | أسعار النهاردة","سياسة الخصوصية وملفات تعريف الارتباط في موقع أسعار النهاردة.",body)
-urls="".join(f"<url><loc>{BASE}{'' if f=='index.html' else f}</loc></url>" for f in ["index.html","gold.html","dollar.html","weather.html","metro.html","about.html","privacy.html"])
+urls="".join(f"<url><loc>{BASE}{'' if f=='index.html' else f}</loc></url>" for f in ["index.html","gold.html","dollar.html","weather.html","egypt-weather.html","metro.html","about.html","privacy.html"])
 open("sitemap.xml","w").write(f'<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">{urls}</urlset>')
 open("robots.txt","w").write(f"User-agent: *\nAllow: /\nSitemap: {BASE}sitemap.xml\n")
 print("ok",gold,usd,tmax)
