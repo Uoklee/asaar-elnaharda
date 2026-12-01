@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>أسعار النهاردة | ذهب، دولار، طقس، مترو</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,"Segoe UI",Tahoma,sans-serif;background:#f6f4ee;color:#1d1d1b}
+header{background:#14342b;color:#fff;padding:20px 16px}header h1{margin:0;font-size:24px}header p{margin:6px 0 0;opacity:.8;font-size:14px}
+nav{display:flex;gap:8px;overflow-x:auto;padding:10px 16px;background:#fff;border-bottom:1px solid #ddd}nav a{white-space:nowrap;padding:6px 14px;border-radius:99px;background:#eee;color:#14342b;text-decoration:none;font-size:14px}
+main{max-width:900px;margin:auto;padding:16px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+.card{background:#fff;border-radius:14px;padding:16px;box-shadow:0 1px 3px #0001}
+.card h2{margin:0 0 8px;font-size:16px;color:#14342b}.big{font-size:28px;font-weight:700}.sub{font-size:13px;color:#777;margin-top:4px}
+.ad{margin:16px 0;border:2px dashed #bbb;border-radius:12px;padding:24px;text-align:center;color:#999;font-size:13px}
+section{margin-top:20px}section h3{margin:0 0 8px}
+table{width:100%;border-collapse:collapse;background:#fff;border-radius:12px;overflow:hidden}td,th{padding:10px;border-bottom:1px solid #eee;text-align:right;font-size:14px}
+footer{padding:24px 16px;text-align:center;color:#777;font-size:12px}
+.yt{display:block;background:#c4302b;color:#fff;text-align:center;padding:12px;border-radius:12px;text-decoration:none;margin-top:16px}
+</style></head><body>
+<header><h1>أسعار النهاردة</h1><p>ذهب، دولار، طقس، ومترو القاهرة في صفحة واحدة. بتتحدث كل يوم.</p></header>
+<nav><a href="#gold">الذهب</a><a href="#usd">الدولار</a><a href="#weather">الطقس</a><a href="#metro">المترو</a></nav>
+<main>
+<div class="grid">
+<div class="card" id="gold"><h2>🥇 الذهب عيار 21</h2><div class="big">{{GOLDSELL}} جنيه</div><div class="sub">سعر الشراء من محلات الذهب للجرام (من {{GOLDLO}} إلى {{GOLDHI}}). السعر العالمي المحسوب: {{GOLDGLOBAL}}. مصادر: {{GOLDSELLERS}}</div></div>
+<div class="card" id="usd"><h2>💵 الدولار</h2><div class="big">{{USD}} جنيه</div><div class="sub">سعر البيع في البنك الأهلي المصري، والبيع في البنوك من {{USDLO}} إلى {{USDHI}}</div></div>
+<div class="card" id="weather"><h2>⛅ طقس القاهرة</h2><div class="big">{{TMAX}}° / {{TMIN}}°</div><div class="sub">العظمى والصغرى</div></div>
+</div>
+<div class="ad">مساحة إعلان (Google AdSense)</div>
+<section id="metro"><h3>🚇 المترو</h3>
+<table><tr><th>عدد المحطات</th><th>التذكرة</th></tr><tr><td>حتى 9</td><td>10 جنيه</td></tr><tr><td>حتى 16</td><td>12 جنيه</td></tr><tr><td>حتى 23</td><td>15 جنيه</td></tr><tr><td>حتى 39</td><td>20 جنيه</td></tr></table></section>
+<section><h3>آخر الأخبار</h3><div class="card">خبر اليوم هنا مع الفيديو القصير من القناة.</div></section>
+<a class="yt" href="#">شوف الشورتات على يوتيوب</a>
+<div class="ad">مساحة إعلان</div>
+</main>
+<footer>آخر تحديث: {{UPDATED}}<br>أسعار الذهب والدولار من <a href="https://getdaleelak.com" rel="noopener">دليلك (getdaleelak.com)</a>، الطقس من Open-Meteo، المترو من محافظة القاهرة. الأسعار استرشادية وليست نصيحة مالية، أكد مع البائع قبل الشراء.<br>المعلومات للاستفادة العامة وليست نصيحة استثمار.</footer>
+</body></html>
