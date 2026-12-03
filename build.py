@@ -21,7 +21,7 @@ main{max-width:900px;margin:auto;padding:16px}.grid{display:grid;grid-template-c
 table{width:100%;border-collapse:collapse;background:#fff;border-radius:12px;overflow:hidden;margin:10px 0}td,th{padding:10px;border-bottom:1px solid #eee;text-align:right;font-size:14px}
 footer{padding:24px 16px;text-align:center;color:#666;font-size:12px}.yt{display:block;background:#c4302b;color:#fff;text-align:center;padding:12px;border-radius:12px;text-decoration:none;margin-top:16px}
 h2{margin-top:24px}p{margin:8px 0}"""
-NAV=[("index.html","الرئيسية"),("gold.html","الذهب"),("dollar.html","الدولار"),("currencies.html","العملات"),("silver.html","الفضة"),("weather.html","الطقس"),("egypt-weather.html","طقس المحافظات"),("metro.html","المترو")]
+NAV=[("index.html","الرئيسية"),("gold.html","الذهب"),("dollar.html","الدولار"),("currencies.html","العملات"),("silver.html","الفضة"),("news.html","ملخص النهاردة"),("weather.html","الطقس"),("egypt-weather.html","طقس المحافظات"),("metro.html","المترو")]
 def page(fn,title,desc,body,h1=None):
     nav="".join(f'<a href="{f}">{t}</a>' for f,t in NAV)
     out=f'''<!doctype html>
@@ -48,7 +48,7 @@ body=f'''<div class="grid">
 <div class="card"><h2><a href="weather.html">⛅ طقس القاهرة</a></h2><div class="big">{tmax:.0f}° / {tmin:.0f}°</div><div class="sub">العظمى والصغرى النهاردة.</div></div>
 <div class="card"><h2><a href="metro.html">🚇 المترو</a></h2><div class="big">10 إلى 20 جنيه</div><div class="sub">حسب عدد المحطات.</div></div>
 </div>
-<h2>صفحات الأسعار</h2><p>كل صفحة فيها الجدول الكامل والمصدر: <a href="gold.html">أسعار الذهب</a>، <a href="dollar.html">سعر الدولار</a>، <a href="currencies.html">أسعار العملات</a>، <a href="silver.html">سعر الفضة</a>، <a href="weather.html">طقس القاهرة</a>، <a href="egypt-weather.html">طقس كل المحافظات</a>، <a href="metro.html">أسعار تذاكر المترو</a>.</p>'''
+<h2>صفحات الأسعار</h2><p>كل صفحة فيها الجدول الكامل والمصدر: <a href="gold.html">أسعار الذهب</a>، <a href="dollar.html">سعر الدولار</a>، <a href="currencies.html">أسعار العملات</a>، <a href="silver.html">سعر الفضة</a>، <a href="news.html">ملخص النهاردة</a>، <a href="weather.html">طقس القاهرة</a>، <a href="egypt-weather.html">طقس كل المحافظات</a>، <a href="metro.html">أسعار تذاكر المترو</a>.</p>'''
 page("index.html","أسعار النهاردة | الذهب والدولار والطقس والمترو في مصر","أسعار الذهب عيار 21 والدولار في مصر وطقس القاهرة وأسعار تذاكر المترو، بتتحدث كل يوم.",body)
 # gold
 def goldtable(a,label):
@@ -120,6 +120,7 @@ body='''<h2>سياسة الخصوصية</h2>
 <p>الموقع مستضاف على GitHub Pages، ومزود الاستضافة ممكن يسجل بيانات تقنية زي عنوان IP لأغراض التشغيل والأمان، حسب سياسته.</p>
 <p>لو فعّلنا إعلانات جوجل (Google AdSense) مستقبلاً، جوجل وشركاؤها ممكن يستخدموا ملفات تعريف الارتباط (كوكيز) لعرض إعلانات بناءً على زياراتك لهذا الموقع ومواقع أخرى. تقدر تتحكم في ده من إعدادات إعلانات جوجل، وتقدر تمنع الكوكيز من إعدادات متصفحك.</p>
 <p>الموقع بيحمّل بياناته من مصادر خارجية مذكورة في أسفل الصفحات، ولا بيشارك معاها بيانات عنك.</p>
+<p>صفحة "ملخص النهاردة" فيها مشغل فيديو يوتيوب مضمّن، ويوتيوب (جوجل) ممكن يضع كوكيز ويجمع بيانات حسب سياسته لما الفيديو يتحمّل.</p>
 <p>أي تغيير في السياسة هيتنشر على هذه الصفحة.</p>'''
 page("privacy.html","سياسة الخصوصية | أسعار النهاردة","سياسة الخصوصية وملفات تعريف الارتباط في موقع أسعار النهاردة.",body)
 
@@ -156,7 +157,32 @@ body=f'''<h2>سعر الفضة النهاردة في مصر</h2>
 <table><tr><th>العيار</th><th>شراء منك</th><th>بيع لك</th><th>عند</th></tr>{srow}</table>
 <p>المصدر: <a href="https://getdaleelak.com" rel="noopener">دليلك</a>. الأسعار استرشادية، اتأكد من المحل قبل الشراء أو البيع.</p>'''
 page("silver.html","سعر الفضة النهاردة في مصر عيار 925 و999","سعر جرام الفضة في مصر النهاردة لعيار 999 و925 و900 و800 وجنيه الفضة.",body)
-urls=urls="".join(f"<url><loc>{BASE}{'' if f=='index.html' else f}</loc></url>" for f in ["index.html","gold.html","dollar.html","currencies.html","silver.html","weather.html","egypt-weather.html","metro.html","about.html","privacy.html"])
+# daily summary
+def mv(a,key="sellLo",back=1):
+    sr=a["series"]; t=sr[-1][key]; p=sr[-1-back][key]; d=t-p; pc=d/p*100 if p else 0
+    return t,p,d,pc
+def phrase(name_,a,unit,dec,back=1,when="إمبارح"):
+    t,p,d,pc=mv(a,back=back)
+    if abs(pc)<0.05: mvt="ثابت تقريباً"
+    else: mvt=("ارتفع" if d>0 else "نزل")+f" {abs(d):,.{dec}f} {unit} ({abs(pc):.1f}%)"
+    return f"<li><b>{name_}</b>: أقل سعر بيع النهاردة {t:,.{dec}f} {unit}، مقابل {p:,.{dec}f} {when}، يعني {mvt}.</li>"
+bk=min(7,len(g21["series"])-1)
+l1="".join([phrase("الذهب عيار 21",g21,"جنيه للجرام",0),phrase("الدولار",u,"جنيه",2),phrase("الفضة عيار 925",A["SILVER925-EGP"],"جنيه للجرام",2)])
+l7="".join([phrase("الذهب عيار 21",g21,"جنيه للجرام",0,bk,"من أسبوع"),phrase("الدولار",u,"جنيه",2,bk,"من أسبوع"),phrase("الفضة عيار 925",A["SILVER925-EGP"],"جنيه للجرام",2,bk,"من أسبوع")])
+rain=w["precipitation_probability_max"]
+wl=f"النهاردة في القاهرة العظمى {w['temperature_2m_max'][0]:.0f}° والصغرى {w['temperature_2m_min'][0]:.0f}°، واحتمال المطر {rain[0]}%. بكرة العظمى {w['temperature_2m_max'][1]:.0f}° والصغرى {w['temperature_2m_min'][1]:.0f}°، واحتمال المطر {rain[1]}%."
+body=f'''<h2>ملخص النهاردة: {UPD[:10]}</h2>
+<p>ملخص بيتكتب أوتوماتيك كل يوم من الأرقام الحقيقية اللي بتتنشر في صفحات الموقع. بنقارن أقل سعر بيع في السوق النهاردة بأسعار إمبارح.</p>
+<h2>الأسعار مقارنة بإمبارح</h2><ul>{l1}</ul>
+<h2>الأسعار مقارنة بأسبوع فات</h2><ul>{l7}</ul>
+<h2>الطقس</h2><p>{wl}</p>
+<p>التفاصيل الكاملة: <a href="gold.html">الذهب</a>، <a href="dollar.html">الدولار</a>، <a href="silver.html">الفضة</a>، <a href="weather.html">الطقس</a>.</p>
+<h2>من قناتنا على يوتيوب</h2>
+<div style="position:relative;padding-bottom:56.25%;height:0;overflow:hidden;border-radius:12px"><iframe style="position:absolute;top:0;left:0;width:100%;height:100%;border:0" src="https://www.youtube.com/embed/videoseries?list=UUPRhsnjTvhylmuQG9UyBUBQ" title="فيديوهات قناة ميريديان" loading="lazy" allowfullscreen></iframe></div>
+<p><a href="{YT}" rel="noopener">افتح القناة على يوتيوب</a>.</p>
+<p>المصدر: <a href="https://getdaleelak.com" rel="noopener">دليلك</a> للأسعار، و<a href="https://open-meteo.com" rel="noopener">Open-Meteo</a> للطقس. الأسعار استرشادية وليست نصيحة مالية.</p>'''
+page("news.html","ملخص النهاردة: أسعار الذهب والدولار والفضة والطقس مقارنة بإمبارح","ملخص يومي لحركة أسعار الذهب والدولار والفضة في مصر مقارنة بإمبارح وبأسبوع فات، مع طقس القاهرة.",body)
+urls="".join(f"<url><loc>{BASE}{'' if f=='index.html' else f}</loc></url>" for f in ["index.html","gold.html","dollar.html","currencies.html","silver.html","news.html","weather.html","egypt-weather.html","metro.html","about.html","privacy.html"])
 open("sitemap.xml","w").write(f'<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">{urls}</urlset>')
 open("robots.txt","w").write(f"User-agent: *\nAllow: /\nSitemap: {BASE}sitemap.xml\n")
 print("ok",gold,usd,tmax)
