@@ -21,7 +21,7 @@ main{max-width:900px;margin:auto;padding:16px}.grid{display:grid;grid-template-c
 table{width:100%;border-collapse:collapse;background:#fff;border-radius:12px;overflow:hidden;margin:10px 0}td,th{padding:10px;border-bottom:1px solid #eee;text-align:right;font-size:14px}
 footer{padding:24px 16px;text-align:center;color:#666;font-size:12px}.yt{display:block;background:#c4302b;color:#fff;text-align:center;padding:12px;border-radius:12px;text-decoration:none;margin-top:16px}
 h2{margin-top:24px}p{margin:8px 0}"""
-NAV=[("index.html","الرئيسية"),("gold.html","الذهب"),("dollar.html","الدولار"),("weather.html","الطقس"),("egypt-weather.html","طقس المحافظات"),("metro.html","المترو")]
+NAV=[("index.html","الرئيسية"),("gold.html","الذهب"),("dollar.html","الدولار"),("currencies.html","العملات"),("silver.html","الفضة"),("weather.html","الطقس"),("egypt-weather.html","طقس المحافظات"),("metro.html","المترو")]
 def page(fn,title,desc,body,h1=None):
     nav="".join(f'<a href="{f}">{t}</a>' for f,t in NAV)
     out=f'''<!doctype html>
@@ -48,7 +48,7 @@ body=f'''<div class="grid">
 <div class="card"><h2><a href="weather.html">⛅ طقس القاهرة</a></h2><div class="big">{tmax:.0f}° / {tmin:.0f}°</div><div class="sub">العظمى والصغرى النهاردة.</div></div>
 <div class="card"><h2><a href="metro.html">🚇 المترو</a></h2><div class="big">10 إلى 20 جنيه</div><div class="sub">حسب عدد المحطات.</div></div>
 </div>
-<h2>صفحات الأسعار</h2><p>كل صفحة فيها الجدول الكامل والمصدر: <a href="gold.html">أسعار الذهب</a>، <a href="dollar.html">سعر الدولار</a>، <a href="weather.html">طقس القاهرة</a>، <a href="egypt-weather.html">طقس كل المحافظات</a>، <a href="metro.html">أسعار تذاكر المترو</a>.</p>'''
+<h2>صفحات الأسعار</h2><p>كل صفحة فيها الجدول الكامل والمصدر: <a href="gold.html">أسعار الذهب</a>، <a href="dollar.html">سعر الدولار</a>، <a href="currencies.html">أسعار العملات</a>، <a href="silver.html">سعر الفضة</a>، <a href="weather.html">طقس القاهرة</a>، <a href="egypt-weather.html">طقس كل المحافظات</a>، <a href="metro.html">أسعار تذاكر المترو</a>.</p>'''
 page("index.html","أسعار النهاردة | الذهب والدولار والطقس والمترو في مصر","أسعار الذهب عيار 21 والدولار في مصر وطقس القاهرة وأسعار تذاكر المترو، بتتحدث كل يوم.",body)
 # gold
 def goldtable(a,label):
@@ -122,7 +122,41 @@ body='''<h2>سياسة الخصوصية</h2>
 <p>الموقع بيحمّل بياناته من مصادر خارجية مذكورة في أسفل الصفحات، ولا بيشارك معاها بيانات عنك.</p>
 <p>أي تغيير في السياسة هيتنشر على هذه الصفحة.</p>'''
 page("privacy.html","سياسة الخصوصية | أسعار النهاردة","سياسة الخصوصية وملفات تعريف الارتباط في موقع أسعار النهاردة.",body)
-urls="".join(f"<url><loc>{BASE}{'' if f=='index.html' else f}</loc></url>" for f in ["index.html","gold.html","dollar.html","weather.html","egypt-weather.html","metro.html","about.html","privacy.html"])
+
+# currencies
+def pick(a):
+    c=[x for x in a["sellers"] if x.get("buy") and x.get("sell")]
+    if c: return sorted(c,key=lambda x:x["sell"])[len(c)//2]
+    se=sorted(x["sell"] for x in a["sellers"] if x.get("sell")); bu=sorted(x["buy"] for x in a["sellers"] if x.get("buy"))
+    if not a["sellers"] and a.get("series"):
+        z=a["series"][-1]; return {"sell":z["sellLo"],"buy":z["buyLo"],"seller":"سعر السوق المرجعي"}
+    if se and bu: return {"sell":se[len(se)//2],"buy":bu[len(bu)//2],"seller":"متوسط المحلات"}
+CN={"USD":"الدولار الأمريكي","EUR":"اليورو","GBP":"الجنيه الإسترليني","SAR":"الريال السعودي","AED":"الدرهم الإماراتي","KWD":"الدينار الكويتي","CAD":"الدولار الكندي","AUD":"الدولار الأسترالي","QAR":"الريال القطري","OMR":"الريال العماني","BHD":"الدينار البحريني","JOD":"الدينار الأردني","CNY":"اليوان الصيني"}
+crow=""
+for k,v in CN.items():
+    a=A.get(k+"-EGP")
+    if not a: continue
+    b=pick(a)
+    if b: crow+=f'<tr><td>{v}</td><td>{b["buy"]:.2f}</td><td>{b["sell"]:.2f}</td><td>{esc(name(b))}</td></tr>'
+body=f'''<h2>أسعار العملات مقابل الجنيه المصري النهاردة</h2>
+<p>سعر متوسط بين الجهات المدرجة، والجهة مكتوبة جنب كل سعر. "شراء منك" هو اللي بيدفعوه لما تبيع، و"بيع لك" هو اللي بتدفعه لما تشتري. الدولار له <a href="dollar.html">صفحة بتفاصيل كل بنك</a>.</p>
+<table><tr><th>العملة</th><th>شراء منك</th><th>بيع لك</th><th>عند</th></tr>{crow}</table>
+<p>المصدر: <a href="https://getdaleelak.com" rel="noopener">دليلك</a>. الأسعار استرشادية، اسأل البنك قبل أي معاملة.</p>'''
+page("currencies.html","أسعار العملات النهاردة في مصر | يورو وريال ودرهم","سعر اليورو والجنيه الإسترليني والريال السعودي والدرهم الإماراتي وباقي العملات مقابل الجنيه المصري النهاردة.",body)
+# silver
+SV=[("SILVER999-EGP","فضة عيار 999"),("SILVER925-EGP","فضة عيار 925"),("SILVER900-EGP","فضة عيار 900"),("SILVER800-EGP","فضة عيار 800"),("SILVER600-EGP","فضة عيار 600"),("SILVERPOUND-EGP","جنيه الفضة")]
+srow=""
+for k,l in SV:
+    a=A.get(k)
+    if not a: continue
+    b=pick(a)
+    if b: srow+=f'<tr><td>{l}</td><td>{b["buy"]:.2f}</td><td>{b["sell"]:.2f}</td><td>{esc(name(b))}</td></tr>'
+body=f'''<h2>سعر الفضة النهاردة في مصر</h2>
+<p>أسعار الفضة بالجنيه المصري للجرام (وجنيه الفضة للقطعة). "بيع لك" هو اللي بتدفعه لما تشتري، و"شراء منك" هو اللي بيدفعوه لما تبيع. السعر لمحل متوسط بين المحلات المدرجة، واسمه جنب السعر.</p>
+<table><tr><th>العيار</th><th>شراء منك</th><th>بيع لك</th><th>عند</th></tr>{srow}</table>
+<p>المصدر: <a href="https://getdaleelak.com" rel="noopener">دليلك</a>. الأسعار استرشادية، اتأكد من المحل قبل الشراء أو البيع.</p>'''
+page("silver.html","سعر الفضة النهاردة في مصر عيار 925 و999","سعر جرام الفضة في مصر النهاردة لعيار 999 و925 و900 و800 وجنيه الفضة.",body)
+urls=urls="".join(f"<url><loc>{BASE}{'' if f=='index.html' else f}</loc></url>" for f in ["index.html","gold.html","dollar.html","currencies.html","silver.html","weather.html","egypt-weather.html","metro.html","about.html","privacy.html"])
 open("sitemap.xml","w").write(f'<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">{urls}</urlset>')
 open("robots.txt","w").write(f"User-agent: *\nAllow: /\nSitemap: {BASE}sitemap.xml\n")
 print("ok",gold,usd,tmax)
