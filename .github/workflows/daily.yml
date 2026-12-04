@@ -1,6 +1,6 @@
 name: daily
 on:
-  schedule: [{cron: "23 4,10,16 * * *"}]
+  schedule: [{cron: "23 4,10,16 * * *"}, {cron: "53 4,10,16 * * *"}]
   workflow_dispatch:
 permissions: {contents: write}
 jobs:
