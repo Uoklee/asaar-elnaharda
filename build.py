@@ -21,7 +21,7 @@ main{max-width:900px;margin:auto;padding:16px}.grid{display:grid;grid-template-c
 table{width:100%;border-collapse:collapse;background:#fff;border-radius:12px;overflow:hidden;margin:10px 0}td,th{padding:10px;border-bottom:1px solid #eee;text-align:right;font-size:14px}
 footer{padding:24px 16px;text-align:center;color:#666;font-size:12px}.yt{display:block;background:#c4302b;color:#fff;text-align:center;padding:12px;border-radius:12px;text-decoration:none;margin-top:16px}
 h2{margin-top:24px}p{margin:8px 0}"""
-NAV=[("index.html","الرئيسية"),("gold.html","الذهب"),("dollar.html","الدولار"),("currencies.html","العملات"),("silver.html","الفضة"),("news.html","ملخص النهاردة"),("weather.html","الطقس"),("egypt-weather.html","طقس المحافظات"),("metro.html","المترو")]
+NAV=[("index.html","الرئيسية"),("gold.html","الذهب"),("dollar.html","الدولار"),("currencies.html","العملات"),("silver.html","الفضة"),("news.html","ملخص النهاردة"),("weather.html","الطقس"),("egypt-weather.html","طقس المحافظات"),("metro.html","المترو"),("gold-guide.html","دليل الذهب"),("governorates.html","المحافظات")]
 def page(fn,title,desc,body,h1=None):
     nav="".join(f'<a href="{f}">{t}</a>' for f,t in NAV)
     out=f'''<!doctype html>
@@ -49,7 +49,7 @@ body=f'''<div class="grid">
 <div class="card"><h2><a href="weather.html">⛅ طقس القاهرة</a></h2><div class="big">{tmax:.0f}° / {tmin:.0f}°</div><div class="sub">العظمى والصغرى النهاردة.</div></div>
 <div class="card"><h2><a href="metro.html">🚇 المترو</a></h2><div class="big">10 إلى 20 جنيه</div><div class="sub">حسب عدد المحطات.</div></div>
 </div>
-<h2>صفحات الأسعار</h2><p>كل صفحة فيها الجدول الكامل والمصدر: <a href="gold.html">أسعار الذهب</a>، <a href="dollar.html">سعر الدولار</a>، <a href="currencies.html">أسعار العملات</a>، <a href="silver.html">سعر الفضة</a>، <a href="news.html">ملخص النهاردة</a>، <a href="weather.html">طقس القاهرة</a>، <a href="egypt-weather.html">طقس كل المحافظات</a>، <a href="metro.html">أسعار تذاكر المترو</a>.</p>'''
+<h2>صفحات الأسعار</h2><p>كل صفحة فيها الجدول الكامل والمصدر: <a href="gold.html">أسعار الذهب</a>، <a href="dollar.html">سعر الدولار</a>، <a href="currencies.html">أسعار العملات</a>، <a href="silver.html">سعر الفضة</a>، <a href="news.html">ملخص النهاردة</a>، <a href="weather.html">طقس القاهرة</a>، <a href="egypt-weather.html">طقس كل المحافظات</a>، <a href="metro.html">أسعار تذاكر المترو</a>، <a href="gold-guide.html">دليل جرام الذهب</a>، <a href="governorates.html">الأسعار والطقس في كل محافظة</a>.</p>'''
 page("index.html","أسعار النهاردة | الذهب والدولار والطقس والمترو في مصر","أسعار الذهب عيار 21 والدولار في مصر وطقس القاهرة وأسعار تذاكر المترو، بتتحدث كل يوم.",body)
 # gold
 def goldtable(a,label):
@@ -188,7 +188,79 @@ body=f'''<h2>ملخص النهاردة: {UPD[:10]}</h2>
 <p><a href="{YT}" rel="noopener">افتح القناة على يوتيوب</a>.</p>
 <p>المصدر: <a href="https://getdaleelak.com" rel="noopener">دليلك</a> للأسعار، و<a href="https://open-meteo.com" rel="noopener">Open-Meteo</a> للطقس. الأسعار استرشادية وليست نصيحة مالية.</p>'''
 page("news.html","ملخص النهاردة: أسعار الذهب والدولار والفضة والطقس مقارنة بإمبارح","ملخص يومي لحركة أسعار الذهب والدولار والفضة في مصر مقارنة بإمبارح وبأسبوع فات، مع طقس القاهرة.",body)
-urls="".join(f"<url><loc>{BASE}{'' if f=='index.html' else f}</loc></url>" for f in ["index.html","gold.html","dollar.html","currencies.html","silver.html","news.html","weather.html","egypt-weather.html","metro.html","about.html","privacy.html"])
+# ---- content pages: gold guide + governorates ----
+def med(a,k):
+    l=sorted(s[k] for s in a["sellers"] if s.get(k)); return l[len(l)//2] if l else None
+m24s,m24b=med(g24,"sell"),med(g24,"buy"); m21s,m21b=med(g21,"sell"),med(g21,"buy"); m18s,m18b=med(g18,"sell"),med(g18,"buy")
+pds=med(gp,"sell")
+spread=m21s-m21b
+CALC=f'data-s24="{m24s}" data-b24="{m24b}" data-s21="{m21s}" data-b21="{m21b}" data-s18="{m18s}" data-b18="{m18b}"'
+body=f'''<h2>دليل جرام الذهب في مصر</h2>
+<p class="sub" id="lv-time"></p>
+<p>الذهب في مصر بيتباع بالجرام، وسعر الجرام بيختلف حسب العيار. الصفحة دي بتشرح يعني إيه عيار، وإزاي تحسب تكلفة اللي بتشتريه أو بتبيعه، وإيه الفرق بين سعر الشراء والبيع. الأسعار تحت أسعار حية من دليلك.</p>
+<div class="grid">
+<div class="card"><h2>🥇 عيار 21</h2><div class="big" id="lv-gold">{n(gold)} جنيه</div><div class="sub" id="lv-gold-sub">للجرام، سعر البيع عند {len(gs)} محلات، من {n(min(gl))} إلى {n(max(gl))}. السعر العالمي المحسوب {n(g21["global"]["value"])}.</div></div>
+<div class="card"><h2>الجنيه الذهب</h2><div class="big"><span id="lv-pound">{n(pds)}</span> جنيه</div><div class="sub">سعر البيع للقطعة (وسيط المحلات).</div></div>
+</div>
+<h2>يعني إيه عيار؟</h2>
+<p>العيار بيقيس نسبة الذهب الخالص في القطعة من 24 جزء. عيار 24 هو الذهب الخالص تقريباً. عيار 21 معناه 21 جزء ذهب من 24، يعني 87.5%. وعيار 18 معناه 75%. الباقي معادن تانية بتخلي القطعة أقوى. علشان كده الجرام من عيار 24 أغلى من 21، وده أغلى من 18.</p>
+<h2>إزاي تحسب تكلفة الذهب اللي هتشتريه</h2>
+<p>اضرب عدد الجرامات في سعر الجرام للعيار، وبعدين ضيف المصنعية (أجر تصنيع القطعة) اللي المحل بيحددها. المصنعية بتختلف من محل لمحل ومن قطعة لقطعة، فاسأل عنها قبل ما تدفع. جرب الحاسبة:</p>
+<div class="card" id="calc" {CALC}>
+<p><label>عدد الجرامات <input id="calc-g" type="number" min="0" step="0.5" value="10" style="width:90px;padding:6px"></label>
+ <label>العيار <select id="calc-k" style="padding:6px"><option value="21">21</option><option value="24">24</option><option value="18">18</option></select></label></p>
+<p>لو بتشتري (سعر البيع للمشتري): <b id="calc-buy">-</b> جنيه تقريباً، من غير مصنعية.</p>
+<p>لو بتبيع (سعر الشراء من المحل): <b id="calc-sell">-</b> جنيه تقريباً.</p>
+<p class="sub">الحساب بوسيط أسعار المحلات من دليلك، تقدير استرشادي مش سعر نهائي.</p>
+</div>
+<h2>الفرق بين سعر الشراء والبيع</h2>
+<p>سعر "بيع لك" هو اللي بتدفعه لما تشتري، و"شراء منك" هو اللي المحل بيدفعه لما تبيع له. الفرق بينهم هو هامش المحل، وغالباً لما تبيع قطعة اشتريتها مصنعيتها مش بترجع. النهاردة الفرق بين الوسيطين في عيار 21 حوالي <b><span id="lv-spread">{n(spread)}</span> جنيه</b> في الجرام.</p>
+<h2>الجنيه الذهب والسبائك</h2>
+<p>الجنيه الذهب بيتباع بالقطعة، وبيتحسب تقريباً على إنه 8 جرام عيار 21، وسعره بيزيد على حساب الجرامات بهامش المحل. السبائك بتتباع بوزنها وبمصنعية أقل في العادة من المشغولات.</p>
+<h2>أسعار الجرام عند المحلات</h2>
+{goldtable(g24,"عيار 24 (جنيه للجرام)")}{goldtable(g21,"عيار 21 (جنيه للجرام)")}{goldtable(g18,"عيار 18 (جنيه للجرام)")}
+<h2>قبل ما تشتري</h2>
+<ul><li>اطلب فاتورة فيها العيار والوزن والمصنعية.</li><li>اتأكد إن القطعة مختومة بالعيار.</li><li>قارن بين أكتر من محل، الأرقام فوق بتساعدك تعرف المدى الطبيعي للسعر.</li><li>الأسعار هنا استرشادية، السعر النهائي هو اللي بيتفق عليه مع المحل.</li></ul>
+<p>شوف كمان: <a href="gold.html">أسعار الذهب النهاردة</a>، <a href="governorates.html">الأسعار والطقس في كل محافظة</a>.</p>
+<p>المصدر: <a href="https://getdaleelak.com" rel="noopener">دليلك</a>. الأسعار استرشادية وليست نصيحة مالية، اتأكد من المحل قبل الشراء أو البيع.</p>'''
+page("gold-guide.html","دليل جرام الذهب في مصر: العيارات والمصنعية وحاسبة السعر","شرح عيارات الذهب 24 و21 و18، إزاي تحسب سعر الجرام والمصنعية، والفرق بين سعر الشراء والبيع، مع حاسبة بأسعار حية.",body)
+# governorates
+SLUG=["cairo","giza","alexandria","qalyubia","port-said","suez","damietta","dakahlia","sharqia","gharbia","kafr-el-sheikh","monufia","beheira","ismailia","fayoum","beni-suef","minya","asyut","sohag","qena","luxor","aswan","red-sea","new-valley","matrouh","north-sinai","south-sinai"]
+assert len(SLUG)==27 and len(set(SLUG))==27
+gw7=get(f"https://api.open-meteo.com/v1/forecast?latitude={lat}&longitude={lon}&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max,weather_code&timezone=Africa/Cairo&forecast_days=7")
+assert isinstance(gw7,list) and len(gw7)==27
+GP=[]
+cards=f'''<div class="grid">
+<div class="card"><h2><a href="gold.html">🥇 الذهب عيار 21</a></h2><div class="big" id="lv-gold">{n(gold)} جنيه</div><div class="sub" id="lv-gold-sub">للجرام، سعر البيع عند {len(gs)} محلات، من {n(min(gl))} إلى {n(max(gl))}. السعر العالمي المحسوب {n(g21["global"]["value"])}.</div></div>
+<div class="card"><h2><a href="dollar.html">💵 الدولار</a></h2><div class="big" id="lv-usd">{usd:.2f} جنيه</div><div class="sub" id="lv-usd-sub">سعر البيع في البنك الأهلي المصري. في البنوك من {min(us):.2f} إلى {max(us):.2f}.</div></div></div>'''
+for i,((gname,_,_),r) in enumerate(zip(GOV,gw7)):
+    d=r["daily"]; sl=SLUG[i]; fn=f"gov-{sl}.html"; GP.append(fn)
+    rows=""
+    for j,dd in enumerate(d["time"]):
+        dt=datetime.date.fromisoformat(dd); p=d["precipitation_probability_max"][j]; c=d["weather_code"][j]
+        rows+=f'<tr><td>{days[dt.weekday()]} {dd}</td><td>{d["temperature_2m_max"][j]:.0f}°</td><td>{d["temperature_2m_min"][j]:.0f}°</td><td>{WC.get(c,"غير متاح")}</td><td>{"-" if p is None else f"{p:.0f}%"}</td></tr>'
+    others="، ".join(f'<a href="gov-{SLUG[k]}.html">{GOV[k][0]}</a>' for k in range(27) if k!=i)
+    c0=d["weather_code"][0]
+    body=f'''<h2>أسعار الذهب والدولار وطقس {gname} النهاردة</h2>
+<p class="sub" id="lv-time"></p>
+{cards}
+<p>الأسعار دي أسعار السوق المصري من دليلك، ومش مقسّمة حسب المحافظة. اسأل المحل أو البنك في {gname} عن السعر النهائي والمصنعية. التفاصيل: <a href="gold.html">أسعار الذهب</a>، <a href="dollar.html">سعر الدولار</a>، <a href="gold-guide.html">دليل جرام الذهب</a>.</p>
+<h2>طقس {gname} النهاردة</h2>
+<p>العظمى {d["temperature_2m_max"][0]:.0f}° والصغرى {d["temperature_2m_min"][0]:.0f}° مئوية، والجو {WC.get(c0,"غير متاح")}.</p>
+<table><tr><th>اليوم</th><th>العظمى</th><th>الصغرى</th><th>الحالة</th><th>احتمال المطر</th></tr>{rows}</table>
+<p>الطقس محسوب لعاصمة المحافظة. المصدر: <a href="https://open-meteo.com" rel="noopener">Open-Meteo</a>.</p>
+<h2>محافظات تانية</h2><p>{others}.</p>
+<p>المصدر: <a href="https://getdaleelak.com" rel="noopener">دليلك</a> للأسعار. الأسعار استرشادية وليست نصيحة مالية.</p>'''
+    page(fn,f"أسعار الذهب والدولار وطقس {gname} النهاردة",f"سعر الذهب عيار 21 والدولار وطقس {gname} لمدة 7 أيام، بتتحدث أوتوماتيك.",body)
+lis="".join(f'<li><a href="{GP[i]}">{GOV[i][0]}</a>: العظمى {gw7[i]["daily"]["temperature_2m_max"][0]:.0f}° والصغرى {gw7[i]["daily"]["temperature_2m_min"][0]:.0f}°</li>' for i in range(27))
+body=f'''<h2>الأسعار والطقس في كل محافظة</h2>
+<p>صفحة لكل محافظة من محافظات مصر السبع والعشرين، فيها أسعار الذهب والدولار الحية وتوقعات الطقس لمدة 7 أيام. أسعار الذهب والدولار هي أسعار السوق المصري من دليلك ومش مقسّمة حسب المحافظة، والطقس محسوب لعاصمة كل محافظة.</p>
+<ul>{lis}</ul>
+<p>شوف كمان: <a href="gold-guide.html">دليل جرام الذهب</a>، <a href="gold.html">أسعار الذهب</a>، <a href="dollar.html">سعر الدولار</a>، <a href="egypt-weather.html">جدول طقس المحافظات</a>.</p>
+<p>المصدر: <a href="https://getdaleelak.com" rel="noopener">دليلك</a> للأسعار و<a href="https://open-meteo.com" rel="noopener">Open-Meteo</a> للطقس.</p>'''
+page("governorates.html","أسعار الذهب والدولار وطقس كل محافظات مصر","صفحة لكل محافظة مصرية فيها سعر الذهب والدولار وتوقعات الطقس لمدة 7 أيام.",body)
+EXTRA=["gold-guide.html","governorates.html"]+GP
+urls="".join(f"<url><loc>{BASE}{'' if f=='index.html' else f}</loc></url>" for f in ["index.html","gold.html","dollar.html","currencies.html","silver.html","news.html","weather.html","egypt-weather.html","metro.html","about.html","privacy.html"]+EXTRA)
 open("sitemap.xml","w").write(f'<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">{urls}</urlset>')
 open("robots.txt","w").write(f"User-agent: *\nAllow: /\nSitemap: {BASE}sitemap.xml\n")
 print("ok",gold,usd,tmax)
