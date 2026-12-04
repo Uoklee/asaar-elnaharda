@@ -10,6 +10,8 @@ A={a["id"]:a for a in feed["assets"]}
 w=get("https://api.open-meteo.com/v1/forecast?latitude=30.04&longitude=31.24&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=Africa/Cairo&forecast_days=7")["daily"]
 now=datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=2)))
 UPD=now.strftime("%Y-%m-%d %H:%M")
+OBS=min(A["GOLD21K-EGP"]["observedAt"],A["USD-EGP"]["observedAt"])
+OBSC=datetime.datetime.fromisoformat(OBS.replace("Z","+00:00")).astimezone(datetime.timezone(datetime.timedelta(hours=2))).strftime("%H:%M بتاع %d/%m")
 def n(x,d=0): return f"{x:,.{d}f}"
 def name(s): return s.get("sellerAr") or s["seller"]
 CSS="""*{box-sizing:border-box}body{margin:0;font-family:system-ui,"Segoe UI",Tahoma,sans-serif;background:#f6f4ee;color:#1d1d1b;line-height:1.7}
@@ -20,16 +22,18 @@ main{max-width:900px;margin:auto;padding:16px}.grid{display:grid;grid-template-c
 .big{font-size:28px;font-weight:700}.sub{font-size:13px;color:#666;margin-top:4px}
 table{width:100%;border-collapse:collapse;background:#fff;border-radius:12px;overflow:hidden;margin:10px 0}td,th{padding:10px;border-bottom:1px solid #eee;text-align:right;font-size:14px}
 footer{padding:24px 16px;text-align:center;color:#666;font-size:12px}.yt{display:block;background:#c4302b;color:#fff;text-align:center;padding:12px;border-radius:12px;text-decoration:none;margin-top:16px}
-h2{margin-top:24px}p{margin:8px 0}"""
+h2{margin-top:24px}p{margin:8px 0}
+.stat{background:#e8f3ee;color:#14342b;border-radius:10px;padding:8px 12px;font-size:13px;margin:0 0 12px}.stat.old{background:#fff1d6;color:#7a4a00}.stat b{font-weight:700}.ts{display:block;font-size:12px;color:#666;margin:2px 0 6px}.ts.old{color:#a35a00}"""
 NAV=[("index.html","الرئيسية"),("gold.html","الذهب"),("dollar.html","الدولار"),("currencies.html","العملات"),("silver.html","الفضة"),("news.html","ملخص النهاردة"),("weather.html","الطقس"),("egypt-weather.html","طقس المحافظات"),("metro.html","المترو"),("gold-guide.html","دليل الذهب"),("governorates.html","المحافظات")]
 def page(fn,title,desc,body,h1=None):
     nav="".join(f'<a href="{f}">{t}</a>' for f,t in NAV)
+    stat=f'<div class="stat" id="lv-stat" data-gen="{OBS}">آخر تحديث للأسعار: {OBSC} (توقيت القاهرة)</div>' if ('lv-' in body or 'data-live' in body or 'id="calc"' in body) else ""
     out=f'''<!doctype html>
 <html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{esc(title)}</title><meta name="description" content="{esc(desc)}"><link rel="canonical" href="{BASE}{fn if fn!='index.html' else ''}">
 <style>{CSS}</style><script data-goatcounter="https://asaar-elnaharda.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script></head><body>
 <header><h1><a href="index.html">{esc(h1 or "أسعار النهاردة")}</a></h1><p>ذهب، دولار، طقس، ومترو القاهرة. بتتحدث كل يوم.</p></header>
-<nav>{nav}</nav><main>{body}
+<nav>{nav}</nav><main>{stat}{body}
 <a class="yt" href="{YT}" rel="noopener">شوف الشورتات على يوتيوب</a></main>
 <footer>آخر تحديث: {UPD} (توقيت القاهرة)<br>أسعار الذهب والدولار من <a href="https://getdaleelak.com" rel="noopener">دليلك (getdaleelak.com)</a>، الطقس من <a href="https://open-meteo.com" rel="noopener">Open-Meteo</a>، المترو من <a href="https://www.cairo.gov.eg/ar/governorate-services/transportation-services/metro/metro-tickets/" rel="noopener">محافظة القاهرة</a>. الأسعار استرشادية وليست نصيحة مالية، أكد مع البائع قبل الشراء.<br><a href="about.html">عن الموقع</a> · <a href="privacy.html">سياسة الخصوصية</a></footer>
 <script src="live.js" charset="utf-8" defer></script>
