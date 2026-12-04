@@ -13,6 +13,23 @@ var calc=function(){
  document.getElementById('calc-sell').textContent=ok2?F(g*b,0):'-';
 };
 if(document.getElementById('calc')){['calc-g','calc-k'].forEach(function(i){var e=document.getElementById(i);e.addEventListener('input',calc);e.addEventListener('change',calc)});calc()}
+var AR=function(s){return s};
+var HH=function(d){return d.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit',timeZone:'Africa/Cairo'})};
+var DD=function(d){return d.toLocaleDateString('en-GB',{day:'numeric',month:'numeric',timeZone:'Africa/Cairo'})};
+var stat=function(iso,live,bad){
+ var e=document.getElementById('lv-stat');if(!e)return;
+ var d=new Date(iso||e.getAttribute('data-gen'));if(isNaN(d))return;
+ var age=(Date.now()-d.getTime())/36e5,old=bad||age>6||!live;
+ var when=HH(d)+' \u0628\u062a\u0627\u0639 '+DD(d);
+ var ts=document.querySelectorAll('.ts');for(var i=0;i<ts.length;i++)ts[i].parentNode.removeChild(ts[i]);
+ var lab='\u0622\u062e\u0631 \u062a\u062d\u062f\u064a\u062b \u0644\u0644\u0623\u0633\u0639\u0627\u0631: '+when+' (\u062a\u0648\u0642\u064a\u062a \u0627\u0644\u0642\u0627\u0647\u0631\u0629)';
+ var tx=old?'<b>\u0622\u062e\u0631 \u0633\u0639\u0631 \u0645\u062a\u0627\u062d</b>: '+lab+(live?'. \u0627\u0644\u0628\u064a\u0627\u0646\u0627\u062a \u0642\u062f\u064a\u0645\u0629 \u0646\u0633\u0628\u064a\u0627\u064b \u0648\u0645\u0645\u0643\u0646 \u062a\u0643\u0648\u0646 \u0627\u062a\u063a\u064a\u0631\u062a.':'. \u0645\u0642\u062f\u0631\u0634 \u0623\u062c\u064a\u0628 \u0627\u0644\u062a\u062d\u062f\u064a\u062b \u0627\u0644\u062d\u064a \u062f\u0644\u0648\u0642\u062a\u064a.'):lab;
+ e.className='stat'+(old?' old':'');e.innerHTML=tx;
+ var sel=['#lv-gold','#lv-usd','[data-live]','#calc','#lv-l1'].join(',');
+ var els=document.querySelectorAll(sel);
+ for(var k=0;k<els.length;k++){var s=document.createElement('small');s.className='ts'+(old?' old':'');s.textContent=(old?'\u0622\u062e\u0631 \u0633\u0639\u0631 \u0645\u062a\u0627\u062d \u0645\u0646 ':'\u0622\u062e\u0631 \u062a\u062d\u062f\u064a\u062b ')+when;els[k].parentNode.insertBefore(s,els[k].nextSibling)}
+};
+var sd=document.getElementById('lv-stat');if(sd)stat(null,true,false);
 if(!document.querySelector('[data-live],#lv-gold,#lv-usd,#lv-l1,#calc'))return;
 var T=function(a,h1){
  var r=(a.sellers||[]).filter(function(s){return ok(s.buy)&&ok(s.sell)});
@@ -91,11 +108,8 @@ fetch('https://getdaleelak.com/api/v1/feed.json',{cache:'no-cache'}).then(functi
   if(!a)throw 0;
   var h=T(a,el.getAttribute('data-live')==='ut'?'\u0627\u0644\u0628\u0646\u0643':'\u0627\u0644\u0645\u062d\u0644');jobs.push(function(){el.innerHTML=h});
  });
- var d=new Date(f.generatedAt);
- if(!isNaN(d)){
-  var t=d.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit',timeZone:'Africa/Cairo'});
-  jobs.push(function(){var e=document.getElementById('lv-time');if(e)e.textContent='\u0627\u0644\u0623\u0633\u0639\u0627\u0631 \u062f\u064a \u0645\u062d\u062f\u062b\u0629 \u0645\u0646 \u062f\u0644\u064a\u0644\u0643 \u0627\u0644\u0633\u0627\u0639\u0629 '+t+' (\u062a\u0648\u0642\u064a\u062a \u0627\u0644\u0642\u0627\u0647\u0631\u0629)'});
- }
+ var oa=[A['GOLD21K-EGP'],A['USD-EGP']].filter(Boolean),od=oa.map(function(a){return a.observedAt}).filter(Boolean).sort()[0],fs=oa.some(function(a){return a.freshness&&a.freshness.stale===true});
+ jobs.push(function(){stat(od||f.generatedAt,true,fs)});
  jobs.forEach(function(j){j()});
-}).catch(function(){});
+}).catch(function(){stat(null,false,false)});
 })();
