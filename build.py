@@ -32,6 +32,7 @@ def page(fn,title,desc,body,h1=None):
 <nav>{nav}</nav><main>{body}
 <a class="yt" href="{YT}" rel="noopener">شوف الشورتات على يوتيوب</a></main>
 <footer>آخر تحديث: {UPD} (توقيت القاهرة)<br>أسعار الذهب والدولار من <a href="https://getdaleelak.com" rel="noopener">دليلك (getdaleelak.com)</a>، الطقس من <a href="https://open-meteo.com" rel="noopener">Open-Meteo</a>، المترو من <a href="https://www.cairo.gov.eg/ar/governorate-services/transportation-services/metro/metro-tickets/" rel="noopener">محافظة القاهرة</a>. الأسعار استرشادية وليست نصيحة مالية، أكد مع البائع قبل الشراء.<br><a href="about.html">عن الموقع</a> · <a href="privacy.html">سياسة الخصوصية</a></footer>
+<script src="live.js" defer></script>
 </body></html>'''
     open(fn,"w",encoding="utf-8").write(out)
 # data
@@ -43,8 +44,8 @@ us=[s["sell"] for s in u["sellers"] if s.get("sell")]
 tmax=w["temperature_2m_max"][0]; tmin=w["temperature_2m_min"][0]
 # index
 body=f'''<div class="grid">
-<div class="card"><h2><a href="gold.html">🥇 الذهب عيار 21</a></h2><div class="big">{n(gold)} جنيه</div><div class="sub">للجرام، سعر البيع عند {len(gs)} محلات، من {n(min(gl))} إلى {n(max(gl))}. السعر العالمي المحسوب {n(g21["global"]["value"])}.</div></div>
-<div class="card"><h2><a href="dollar.html">💵 الدولار</a></h2><div class="big">{usd:.2f} جنيه</div><div class="sub">سعر البيع في البنك الأهلي المصري. في البنوك من {min(us):.2f} إلى {max(us):.2f}.</div></div>
+<div class="card"><h2><a href="gold.html">🥇 الذهب عيار 21</a></h2><div class="big" id="lv-gold">{n(gold)} جنيه</div><div class="sub" id="lv-gold-sub">للجرام، سعر البيع عند {len(gs)} محلات، من {n(min(gl))} إلى {n(max(gl))}. السعر العالمي المحسوب {n(g21["global"]["value"])}.</div></div>
+<div class="card"><h2><a href="dollar.html">💵 الدولار</a></h2><div class="big" id="lv-usd">{usd:.2f} جنيه</div><div class="sub" id="lv-usd-sub">سعر البيع في البنك الأهلي المصري. في البنوك من {min(us):.2f} إلى {max(us):.2f}.</div></div>
 <div class="card"><h2><a href="weather.html">⛅ طقس القاهرة</a></h2><div class="big">{tmax:.0f}° / {tmin:.0f}°</div><div class="sub">العظمى والصغرى النهاردة.</div></div>
 <div class="card"><h2><a href="metro.html">🚇 المترو</a></h2><div class="big">10 إلى 20 جنيه</div><div class="sub">حسب عدد المحطات.</div></div>
 </div>
@@ -53,9 +54,10 @@ page("index.html","أسعار النهاردة | الذهب والدولار و�
 # gold
 def goldtable(a,label):
     rows="".join(f'<tr><td>{esc(name(s))}</td><td>{n(s["buy"],2)}</td><td>{n(s["sell"],2)}</td></tr>' for s in a["sellers"] if s.get("buy") and s.get("sell"))
-    return f'<h2>{label}</h2><table><tr><th>المحل</th><th>شراء منك</th><th>بيع لك</th></tr>{rows}</table>' if rows else ""
+    return f'<h2>{label}</h2><div data-live="gt" data-asset="{a["id"]}"><table><tr><th>المحل</th><th>شراء منك</th><th>بيع لك</th></tr>{rows}</table></div>' if rows else ""
 body=f'''<h2>سعر الذهب النهاردة في مصر</h2>
-<p>عيار 21 يتراوح بين {n(min(gl))} و{n(max(gl))} جنيه للجرام (سعر البيع للمشتري). السعر العالمي محسوباً بالجنيه: {n(g21["global"]["value"])} جنيه للجرام. الفرق بين السعرين راجع للمصنعية وهامش المحلات.</p>
+<p class="sub" id="lv-time"></p>
+<p id="lv-gold-p">عيار 21 يتراوح بين {n(min(gl))} و{n(max(gl))} جنيه للجرام (سعر البيع للمشتري). السعر العالمي محسوباً بالجنيه: {n(g21["global"]["value"])} جنيه للجرام. الفرق بين السعرين راجع للمصنعية وهامش المحلات.</p>
 <p>"بيع لك" هو اللي بتدفعه لما تشتري، و"شراء منك" هو اللي المحل بيدفعه لما تبيع له.</p>
 {goldtable(g21,"عيار 21 (جنيه للجرام)")}{goldtable(g24,"عيار 24 (جنيه للجرام)")}{goldtable(g18,"عيار 18 (جنيه للجرام)")}{goldtable(gp,"الجنيه الذهب (جنيه)")}
 <p>المصدر: <a href="https://getdaleelak.com" rel="noopener">دليلك</a>. الأسعار استرشادية، اتأكد من المحل قبل الشراء أو البيع.</p>'''
@@ -65,8 +67,9 @@ rows="".join(f'<tr><td>{esc(name(s))}</td><td>{s["buy"]:.2f}</td><td>{s["sell"]:
 bm=u.get("benchmark") or {}
 bmtxt=f'<p>السعر الرسمي المرجعي: شراء {bm["buy"]:.2f}، بيع {bm["sell"]:.2f} جنيه.</p>' if bm.get("buy") else ""
 body=f'''<h2>سعر الدولار النهاردة في البنوك المصرية</h2>
-<p>سعر البيع في البنك الأهلي المصري {usd:.2f} جنيه. في البنوك الأخرى من {min(us):.2f} إلى {max(us):.2f} جنيه. السعر العالمي {u["global"]["value"]:.2f} جنيه.</p>{bmtxt}
-<table><tr><th>البنك</th><th>شراء منك</th><th>بيع لك</th></tr>{rows}</table>
+<p class="sub" id="lv-time"></p>
+<p id="lv-usd-p">سعر البيع في البنك الأهلي المصري {usd:.2f} جنيه. في البنوك الأخرى من {min(us):.2f} إلى {max(us):.2f} جنيه. السعر العالمي {u["global"]["value"]:.2f} جنيه.</p>{bmtxt}
+<div data-live="ut"><table><tr><th>البنك</th><th>شراء منك</th><th>بيع لك</th></tr>{rows}</table></div>
 <p>المصدر: <a href="https://getdaleelak.com" rel="noopener">دليلك</a>. الأسعار استرشادية، اسأل البنك قبل أي معاملة.</p>'''
 page("dollar.html","سعر الدولار النهاردة في البنوك المصرية","سعر الدولار مقابل الجنيه المصري النهاردة في البنك الأهلي وباقي البنوك، شراء وبيع.",body)
 # weather
