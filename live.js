@@ -1,9 +1,19 @@
 (function(){
-if(!document.querySelector('[data-live],#lv-gold,#lv-usd,#lv-l1'))return;
 var F=function(x,d){return Number(x).toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d})};
 var nm=function(s){return s.sellerAr||s.seller};
 var E=function(t){return String(t).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})};
 var ok=function(x){return typeof x==='number'&&isFinite(x)&&x>0};
+var M=function(a,k){var l=((a&&a.sellers)||[]).filter(function(s){return ok(s[k])}).map(function(s){return s[k]}).sort(function(x,y){return x-y});return l.length?l[Math.floor(l.length/2)]:null};
+var calc=function(){
+ var c=document.getElementById('calc');if(!c)return;
+ var g=parseFloat(document.getElementById('calc-g').value),k=document.getElementById('calc-k').value;
+ var s=parseFloat(c.getAttribute('data-s'+k)),b=parseFloat(c.getAttribute('data-b'+k));
+ var ok2=isFinite(g)&&g>=0&&isFinite(s)&&isFinite(b);
+ document.getElementById('calc-buy').textContent=ok2?F(g*s,0):'-';
+ document.getElementById('calc-sell').textContent=ok2?F(g*b,0):'-';
+};
+if(document.getElementById('calc')){['calc-g','calc-k'].forEach(function(i){var e=document.getElementById(i);e.addEventListener('input',calc);e.addEventListener('change',calc)});calc()}
+if(!document.querySelector('[data-live],#lv-gold,#lv-usd,#lv-l1,#calc'))return;
 var T=function(a,h1){
  var r=(a.sellers||[]).filter(function(s){return ok(s.buy)&&ok(s.sell)});
  if(!r.length)throw 0;
@@ -14,6 +24,16 @@ fetch('https://getdaleelak.com/api/v1/feed.json',{cache:'no-cache'}).then(functi
  var jobs=[];
  var set=function(id,html){jobs.push(function(){var e=document.getElementById(id);if(e)e.innerHTML=html})};
  var g=A['GOLD21K-EGP'],u=A['USD-EGP'];
+ if(document.getElementById('calc')){
+  var cc=[['24','GOLD24K-EGP'],['21','GOLD21K-EGP'],['18','GOLD18K-EGP']],tmp=[];
+  cc.forEach(function(x){var s=M(A[x[1]],'sell'),b=M(A[x[1]],'buy');if(!ok(s)||!ok(b))throw 0;tmp.push([x[0],s,b])});
+  jobs.push(function(){var c=document.getElementById('calc');tmp.forEach(function(t){c.setAttribute('data-s'+t[0],t[1]);c.setAttribute('data-b'+t[0],t[2])});calc()});
+ }
+ if(document.getElementById('lv-spread')){
+  var sp=M(g,'sell')-M(g,'buy'),pd=M(A['GOLDPOUND-EGP'],'sell');
+  if(!ok(sp)||!ok(pd))throw 0;
+  set('lv-spread',F(sp,0));set('lv-pound',F(pd,0));
+ }
  if(document.getElementById('lv-gold')||document.getElementById('lv-gold-p')){
   var gs=g.sellers.filter(function(s){return ok(s.sell)}),gl=gs.map(function(s){return s.sell}).sort(function(a,b){return a-b});
   if(!gl.length||!ok(g.global.value))throw 0;
