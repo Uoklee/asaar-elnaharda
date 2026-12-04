@@ -32,7 +32,7 @@ def page(fn,title,desc,body,h1=None):
 <nav>{nav}</nav><main>{body}
 <a class="yt" href="{YT}" rel="noopener">شوف الشورتات على يوتيوب</a></main>
 <footer>آخر تحديث: {UPD} (توقيت القاهرة)<br>أسعار الذهب والدولار من <a href="https://getdaleelak.com" rel="noopener">دليلك (getdaleelak.com)</a>، الطقس من <a href="https://open-meteo.com" rel="noopener">Open-Meteo</a>، المترو من <a href="https://www.cairo.gov.eg/ar/governorate-services/transportation-services/metro/metro-tickets/" rel="noopener">محافظة القاهرة</a>. الأسعار استرشادية وليست نصيحة مالية، أكد مع البائع قبل الشراء.<br><a href="about.html">عن الموقع</a> · <a href="privacy.html">سياسة الخصوصية</a></footer>
-<script src="live.js" defer></script>
+<script src="live.js" charset="utf-8" defer></script>
 </body></html>'''
     open(fn,"w",encoding="utf-8").write(out)
 # data
@@ -136,6 +136,7 @@ def pick(a):
         z=a["series"][-1]; return {"sell":z["sellLo"],"buy":z["buyLo"],"seller":"سعر السوق المرجعي"}
     if se and bu: return {"sell":se[len(se)//2],"buy":bu[len(bu)//2],"seller":"متوسط المحلات"}
 CN={"USD":"الدولار الأمريكي","EUR":"اليورو","GBP":"الجنيه الإسترليني","SAR":"الريال السعودي","AED":"الدرهم الإماراتي","KWD":"الدينار الكويتي","CAD":"الدولار الكندي","AUD":"الدولار الأسترالي","QAR":"الريال القطري","OMR":"الريال العماني","BHD":"الدينار البحريني","JOD":"الدينار الأردني","CNY":"اليوان الصيني"}
+CNJ=esc(json.dumps([[k+"-EGP",v] for k,v in CN.items()],ensure_ascii=False),quote=True)
 crow=""
 for k,v in CN.items():
     a=A.get(k+"-EGP")
@@ -144,11 +145,12 @@ for k,v in CN.items():
     if b: crow+=f'<tr><td>{v}</td><td>{b["buy"]:.2f}</td><td>{b["sell"]:.2f}</td><td>{esc(name(b))}</td></tr>'
 body=f'''<h2>أسعار العملات مقابل الجنيه المصري النهاردة</h2>
 <p>سعر متوسط بين الجهات المدرجة، والجهة مكتوبة جنب كل سعر. "شراء منك" هو اللي بيدفعوه لما تبيع، و"بيع لك" هو اللي بتدفعه لما تشتري. الدولار له <a href="dollar.html">صفحة بتفاصيل كل بنك</a>.</p>
-<table><tr><th>العملة</th><th>شراء منك</th><th>بيع لك</th><th>عند</th></tr>{crow}</table>
+<div data-live="cur" data-map="{CNJ}"><table><tr><th>العملة</th><th>شراء منك</th><th>بيع لك</th><th>عند</th></tr>{crow}</table></div>
 <p>المصدر: <a href="https://getdaleelak.com" rel="noopener">دليلك</a>. الأسعار استرشادية، اسأل البنك قبل أي معاملة.</p>'''
 page("currencies.html","أسعار العملات النهاردة في مصر | يورو وريال ودرهم","سعر اليورو والجنيه الإسترليني والريال السعودي والدرهم الإماراتي وباقي العملات مقابل الجنيه المصري النهاردة.",body)
 # silver
 SV=[("SILVER999-EGP","فضة عيار 999"),("SILVER925-EGP","فضة عيار 925"),("SILVER900-EGP","فضة عيار 900"),("SILVER800-EGP","فضة عيار 800"),("SILVER600-EGP","فضة عيار 600"),("SILVERPOUND-EGP","جنيه الفضة")]
+SVJ=esc(json.dumps([[k,l] for k,l in SV],ensure_ascii=False),quote=True)
 srow=""
 for k,l in SV:
     a=A.get(k)
@@ -157,7 +159,7 @@ for k,l in SV:
     if b: srow+=f'<tr><td>{l}</td><td>{b["buy"]:.2f}</td><td>{b["sell"]:.2f}</td><td>{esc(name(b))}</td></tr>'
 body=f'''<h2>سعر الفضة النهاردة في مصر</h2>
 <p>أسعار الفضة بالجنيه المصري للجرام (وجنيه الفضة للقطعة). "بيع لك" هو اللي بتدفعه لما تشتري، و"شراء منك" هو اللي بيدفعوه لما تبيع. السعر لمحل متوسط بين المحلات المدرجة، واسمه جنب السعر.</p>
-<table><tr><th>العيار</th><th>شراء منك</th><th>بيع لك</th><th>عند</th></tr>{srow}</table>
+<div data-live="sv" data-map="{SVJ}"><table><tr><th>العيار</th><th>شراء منك</th><th>بيع لك</th><th>عند</th></tr>{srow}</table></div>
 <p>المصدر: <a href="https://getdaleelak.com" rel="noopener">دليلك</a>. الأسعار استرشادية، اتأكد من المحل قبل الشراء أو البيع.</p>'''
 page("silver.html","سعر الفضة النهاردة في مصر عيار 925 و999","سعر جرام الفضة في مصر النهاردة لعيار 999 و925 و900 و800 وجنيه الفضة.",body)
 # daily summary
@@ -175,9 +177,10 @@ l7="".join([phrase("الذهب عيار 21",g21,"جنيه للجرام",0,bk,"م
 rain=w["precipitation_probability_max"]
 wl=f"النهاردة في القاهرة العظمى {w['temperature_2m_max'][0]:.0f}° والصغرى {w['temperature_2m_min'][0]:.0f}°، واحتمال المطر {rain[0]}%. بكرة العظمى {w['temperature_2m_max'][1]:.0f}° والصغرى {w['temperature_2m_min'][1]:.0f}°، واحتمال المطر {rain[1]}%."
 body=f'''<h2>ملخص النهاردة: {UPD[:10]}</h2>
+<p class="sub" id="lv-time"></p>
 <p>ملخص بيتكتب أوتوماتيك كل يوم من الأرقام الحقيقية اللي بتتنشر في صفحات الموقع. بنقارن أقل سعر بيع في السوق النهاردة بأسعار إمبارح.</p>
-<h2>الأسعار مقارنة بإمبارح</h2><ul>{l1}</ul>
-<h2>الأسعار مقارنة بأسبوع فات</h2><ul>{l7}</ul>
+<h2>الأسعار مقارنة بإمبارح</h2><ul id="lv-l1">{l1}</ul>
+<h2>الأسعار مقارنة بأسبوع فات</h2><ul id="lv-l7">{l7}</ul>
 <h2>الطقس</h2><p>{wl}</p>
 <p>التفاصيل الكاملة: <a href="gold.html">الذهب</a>، <a href="dollar.html">الدولار</a>، <a href="silver.html">الفضة</a>، <a href="weather.html">الطقس</a>.</p>
 <h2>من قناتنا على يوتيوب</h2>
