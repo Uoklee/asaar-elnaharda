@@ -1,5 +1,5 @@
 (function(){
-if(!document.querySelector('[data-live],#lv-gold,#lv-usd'))return;
+if(!document.querySelector('[data-live],#lv-gold,#lv-usd,#lv-l1'))return;
 var F=function(x,d){return Number(x).toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d})};
 var nm=function(s){return s.sellerAr||s.seller};
 var E=function(t){return String(t).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})};
@@ -32,7 +32,41 @@ fetch('https://getdaleelak.com/api/v1/feed.json',{cache:'no-cache'}).then(functi
   set('lv-usd-sub','\u0633\u0639\u0631 \u0627\u0644\u0628\u064a\u0639 \u0641\u064a \u0627\u0644\u0628\u0646\u0643 \u0627\u0644\u0623\u0647\u0644\u064a \u0627\u0644\u0645\u0635\u0631\u064a. \u0641\u064a \u0627\u0644\u0628\u0646\u0648\u0643 \u0645\u0646 '+F(mn,2)+' \u0625\u0644\u0649 '+F(mx,2)+'.');
   set('lv-usd-p','\u0633\u0639\u0631 \u0627\u0644\u0628\u064a\u0639 \u0641\u064a \u0627\u0644\u0628\u0646\u0643 \u0627\u0644\u0623\u0647\u0644\u064a \u0627\u0644\u0645\u0635\u0631\u064a '+F(usd,2)+' \u062c\u0646\u064a\u0647. \u0641\u064a \u0627\u0644\u0628\u0646\u0648\u0643 \u0627\u0644\u0623\u062e\u0631\u0649 \u0645\u0646 '+F(mn,2)+' \u0625\u0644\u0649 '+F(mx,2)+' \u062c\u0646\u064a\u0647. \u0627\u0644\u0633\u0639\u0631 \u0627\u0644\u0639\u0627\u0644\u0645\u064a '+F(u.global.value,2)+' \u062c\u0646\u064a\u0647.');
  }
+ var pick=function(a){
+  var S=a.sellers||[],c=S.filter(function(s){return ok(s.buy)&&ok(s.sell)});
+  if(c.length){c=c.slice().sort(function(x,y){return x.sell-y.sell});return c[Math.floor(c.length/2)]}
+  var se=S.filter(function(s){return ok(s.sell)}).map(function(s){return s.sell}).sort(function(x,y){return x-y});
+  var bu=S.filter(function(s){return ok(s.buy)}).map(function(s){return s.buy}).sort(function(x,y){return x-y});
+  if(!S.length&&a.series&&a.series.length){var z=a.series[a.series.length-1];return{sell:z.sellLo,buy:z.buyLo,seller:'\u0633\u0639\u0631 \u0627\u0644\u0633\u0648\u0642 \u0627\u0644\u0645\u0631\u062c\u0639\u064a'}}
+  if(se.length&&bu.length)return{sell:se[Math.floor(se.length/2)],buy:bu[Math.floor(bu.length/2)],seller:'\u0645\u062a\u0648\u0633\u0637 \u0627\u0644\u0645\u062d\u0644\u0627\u062a'};
+ };
+ var PT=function(el,h1){
+  var map=JSON.parse(el.getAttribute('data-map')),rows='';
+  map.forEach(function(m){var a=A[m[0]];if(!a)return;var b=pick(a);if(b){if(!ok(b.buy)||!ok(b.sell))throw 0;rows+='<tr><td>'+E(m[1])+'</td><td>'+F(b.buy,2)+'</td><td>'+F(b.sell,2)+'</td><td>'+E(nm(b))+'</td></tr>'}});
+  if(!rows)throw 0;
+  return '<table><tr><th>'+h1+'</th><th>\u0634\u0631\u0627\u0621 \u0645\u0646\u0643</th><th>\u0628\u064a\u0639 \u0644\u0643</th><th>\u0639\u0646\u062f</th></tr>'+rows+'</table>';
+ };
+ var PH=function(name,a,unit,dec,back,when){
+  var sr=a.series;if(!sr||sr.length<back+1)throw 0;
+  var t=sr[sr.length-1].sellLo,p=sr[sr.length-1-back].sellLo;
+  if(!ok(t)||!ok(p))throw 0;
+  var d=t-p,pc=d/p*100,mv;
+  if(Math.abs(pc)<0.05)mv='\u062b\u0627\u0628\u062a \u062a\u0642\u0631\u064a\u0628\u0627\u064b';
+  else mv=(d>0?'\u0627\u0631\u062a\u0641\u0639':'\u0646\u0632\u0644')+' '+F(Math.abs(d),dec)+' '+unit+' ('+Math.abs(pc).toFixed(1)+'%)';
+  return '<li><b>'+name+'</b>: \u0623\u0642\u0644 \u0633\u0639\u0631 \u0628\u064a\u0639 \u0627\u0644\u0646\u0647\u0627\u0631\u062f\u0629 '+F(t,dec)+' '+unit+'\u060c \u0645\u0642\u0627\u0628\u0644 '+F(p,dec)+' '+when+'\u060c \u064a\u0639\u0646\u064a '+mv+'.</li>';
+ };
+ if(document.getElementById('lv-l1')){
+  var s925=A['SILVER925-EGP'];
+  if(!g||!u||!s925)throw 0;
+  var gU='\u062c\u0646\u064a\u0647 \u0644\u0644\u062c\u0631\u0627\u0645',bk=Math.min(7,g.series.length-1);
+  var N1='\u0627\u0644\u0630\u0647\u0628 \u0639\u064a\u0627\u0631 21',N2='\u0627\u0644\u062f\u0648\u0644\u0627\u0631',N3='\u0627\u0644\u0641\u0636\u0629 \u0639\u064a\u0627\u0631 925',JN='\u062c\u0646\u064a\u0647';
+  var a1=PH(N1,g,gU,0,1,'\u0625\u0645\u0628\u0627\u0631\u062d')+PH(N2,u,JN,2,1,'\u0625\u0645\u0628\u0627\u0631\u062d')+PH(N3,s925,gU,2,1,'\u0625\u0645\u0628\u0627\u0631\u062d');
+  var a7=PH(N1,g,gU,0,bk,'\u0645\u0646 \u0623\u0633\u0628\u0648\u0639')+PH(N2,u,JN,2,bk,'\u0645\u0646 \u0623\u0633\u0628\u0648\u0639')+PH(N3,s925,gU,2,bk,'\u0645\u0646 \u0623\u0633\u0628\u0648\u0639');
+  set('lv-l1',a1);set('lv-l7',a7);
+ }
  document.querySelectorAll('[data-live]').forEach(function(el){
+  var kd=el.getAttribute('data-live');
+  if(kd==='cur'||kd==='sv'){var hh=PT(el,kd==='cur'?'\u0627\u0644\u0639\u0645\u0644\u0629':'\u0627\u0644\u0639\u064a\u0627\u0631');jobs.push(function(){el.innerHTML=hh});return}
   var a=A[el.getAttribute('data-asset')||'USD-EGP'];
   if(!a)throw 0;
   var h=T(a,el.getAttribute('data-live')==='ut'?'\u0627\u0644\u0628\u0646\u0643':'\u0627\u0644\u0645\u062d\u0644');jobs.push(function(){el.innerHTML=h});
