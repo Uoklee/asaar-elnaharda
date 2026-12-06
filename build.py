@@ -1,9 +1,16 @@
-import json,urllib.request,datetime,html
+import json,urllib.request,datetime,html,time
 BASE="https://uoklee.github.io/asaar-elnaharda/"
 YT="https://youtube.com/@meridianworldtv"
 def get(u):
-    r=urllib.request.Request(u,headers={"User-Agent":"asaar-elnaharda-site/1.0"})
-    return json.load(urllib.request.urlopen(r,timeout=20))
+    last=None
+    for i in range(4):
+        try:
+            r=urllib.request.Request(u,headers={"User-Agent":"asaar-elnaharda-site/1.0"})
+            return json.load(urllib.request.urlopen(r,timeout=25))
+        except Exception as e:
+            last=e
+            if i<3: time.sleep(3*(i+1))
+    raise last
 esc=html.escape
 feed=get("https://getdaleelak.com/api/v1/feed.json")
 A={a["id"]:a for a in feed["assets"]}
