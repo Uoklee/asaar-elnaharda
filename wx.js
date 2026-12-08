@@ -66,9 +66,12 @@ function run(url){
  try{cached=JSON.parse(LS.getItem(key)||'null')}catch(e){}
  if(cached&&cached.t&&(Date.now()-cached.t)<TTL&&!url){paint(mode,cached.d,coord,new Date(cached.t));return}
  fetch(u).then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(d){
-  if(!d||!d.daily)throw 0;
-  try{LS.setItem(key,JSON.stringify({t:Date.now(),d:d.daily}))}catch(e){}
-  paint(mode,d.daily,coord,new Date());
+  var payload=(mode==='govs')?d:(d&&d.daily);
+  if(!payload)throw 0;
+  if(mode==='govs'&&!Array.isArray(payload))throw 0;
+  if(mode!=='govs'&&!payload.time)throw 0;
+  try{LS.setItem(key,JSON.stringify({t:Date.now(),d:payload}))}catch(e){}
+  paint(mode,payload,coord,new Date());
  }).catch(function(){
   note('تعذّر تحديث الطقس من المتصفح — الأرقام اللي فوق من آخر تحديث للسيرفر.','wx-old');
  });
