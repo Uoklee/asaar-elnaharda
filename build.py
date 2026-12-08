@@ -44,6 +44,7 @@ def page(fn,title,desc,body,h1=None):
 <a class="yt" href="{YT}" rel="noopener">شوف الشورتات على يوتيوب</a></main>
 <footer>آخر تحديث: {UPD} (توقيت القاهرة)<br>أسعار الذهب والدولار من <a href="https://getdaleelak.com" rel="noopener">دليلك (getdaleelak.com)</a>، الطقس من <a href="https://open-meteo.com" rel="noopener">Open-Meteo</a>، المترو من <a href="https://www.cairo.gov.eg/ar/governorate-services/transportation-services/metro/metro-tickets/" rel="noopener">محافظة القاهرة</a>. الأسعار استرشادية وليست نصيحة مالية، أكد مع البائع قبل الشراء.<br><a href="about.html">عن الموقع</a> · <a href="privacy.html">سياسة الخصوصية</a></footer>
 <script src="live.js" charset="utf-8" defer></script>
+<script src="wx.js" charset="utf-8" defer></script>
 </body></html>'''
     open(fn,"w",encoding="utf-8").write(out)
 # data
@@ -57,7 +58,7 @@ tmax=w["temperature_2m_max"][0]; tmin=w["temperature_2m_min"][0]
 body=f'''<div class="grid">
 <div class="card"><h2><a href="gold.html">🥇 الذهب عيار 21</a></h2><div class="big" id="lv-gold">{n(gold)} جنيه</div><div class="sub" id="lv-gold-sub">للجرام، سعر البيع عند {len(gs)} محلات، من {n(min(gl))} إلى {n(max(gl))}. السعر العالمي المحسوب {n(g21["global"]["value"])}.</div></div>
 <div class="card"><h2><a href="dollar.html">💵 الدولار</a></h2><div class="big" id="lv-usd">{usd:.2f} جنيه</div><div class="sub" id="lv-usd-sub">سعر البيع في البنك الأهلي المصري. في البنوك من {min(us):.2f} إلى {max(us):.2f}.</div></div>
-<div class="card"><h2><a href="weather.html">⛅ طقس القاهرة</a></h2><div class="big">{tmax:.0f}° / {tmin:.0f}°</div><div class="sub">العظمى والصغرى النهاردة.</div></div>
+<div class="card"><h2><a href="weather.html">⛅ طقس القاهرة</a></h2><div class="big" id="wx-card" data-lat="30.04" data-lon="31.24">{tmax:.0f}° / {tmin:.0f}°</div><div class="sub">العظمى والصغرى النهاردة.</div></div>
 <div class="card"><h2><a href="metro.html">🚇 المترو</a></h2><div class="big">10 إلى 20 جنيه</div><div class="sub">حسب عدد المحطات.</div></div>
 </div>
 <h2>صفحات الأسعار</h2><p>كل صفحة فيها الجدول الكامل والمصدر: <a href="gold.html">أسعار الذهب</a>، <a href="dollar.html">سعر الدولار</a>، <a href="currencies.html">أسعار العملات</a>، <a href="silver.html">سعر الفضة</a>، <a href="news.html">ملخص النهاردة</a>، <a href="weather.html">طقس القاهرة</a>، <a href="egypt-weather.html">طقس كل المحافظات</a>، <a href="metro.html">أسعار تذاكر المترو</a>، <a href="gold-guide.html">دليل جرام الذهب</a>، <a href="governorates.html">الأسعار والطقس في كل محافظة</a>.</p>'''
@@ -90,8 +91,8 @@ for i,d in enumerate(w["time"]):
     dt=datetime.date.fromisoformat(d); p=w["precipitation_probability_max"][i]
     rows+=f'<tr><td>{days[dt.weekday()]} {d}</td><td>{w["temperature_2m_max"][i]:.0f}°</td><td>{w["temperature_2m_min"][i]:.0f}°</td><td>{"-" if p is None else f"{p:.0f}%"}</td></tr>'
 body=f'''<h2>طقس القاهرة لمدة 7 أيام</h2>
-<p>النهاردة العظمى {tmax:.0f}° والصغرى {tmin:.0f}° مئوية.</p>
-<table><tr><th>اليوم</th><th>العظمى</th><th>الصغرى</th><th>احتمال المطر</th></tr>{rows}</table>
+<p id="wx-day" data-lat="30.04" data-lon="31.24">النهاردة العظمى {tmax:.0f}° والصغرى {tmin:.0f}° مئوية.</p>
+<table id="wx-week" data-lat="30.04" data-lon="31.24"><tr><th>اليوم</th><th>العظمى</th><th>الصغرى</th><th>احتمال المطر</th></tr>{rows}</table>
 <p>المصدر: <a href="https://open-meteo.com" rel="noopener">Open-Meteo</a>، إحداثيات وسط القاهرة.</p>'''
 page("weather.html","طقس القاهرة النهاردة وتوقعات 7 أيام","درجات الحرارة العظمى والصغرى واحتمال المطر في القاهرة للأيام السبعة الجاية.",body)
 # metro
@@ -115,12 +116,13 @@ lat=",".join(str(g[1]) for g in GOV); lon=",".join(str(g[2]) for g in GOV)
 gw=get(f"https://api.open-meteo.com/v1/forecast?latitude={lat}&longitude={lon}&daily=temperature_2m_max,temperature_2m_min,weather_code&timezone=Africa/Cairo&forecast_days=1")
 assert isinstance(gw,list) and len(gw)==27
 rows=""
+GOVJ=json.dumps([[g[0],g[1],g[2]] for g in GOV],ensure_ascii=False)
 for (nm,_,_),r in zip(GOV,gw):
     d=r["daily"]; c=d["weather_code"][0]
     rows+=f'<tr><td>{nm}</td><td>{d["temperature_2m_max"][0]:.0f}°</td><td>{d["temperature_2m_min"][0]:.0f}°</td><td>{WC.get(c,"غير متاح")}</td></tr>'
 body=f'''<h2>طقس محافظات مصر النهاردة</h2>
 <p>درجات الحرارة العظمى والصغرى وحالة الجو في 27 محافظة، محسوبة لعاصمة كل محافظة.</p>
-<table><tr><th>المحافظة</th><th>العظمى</th><th>الصغرى</th><th>الحالة</th></tr>{rows}</table>
+<table id="wx-govs" data-coords='{GOVJ}'><tr><th>المحافظة</th><th>العظمى</th><th>الصغرى</th><th>الحالة</th></tr>{rows}</table>
 <p>المصدر: <a href="https://open-meteo.com" rel="noopener">Open-Meteo</a>.</p>'''
 page("egypt-weather.html","طقس محافظات مصر النهاردة","درجات الحرارة العظمى والصغرى وحالة الطقس في كل محافظات مصر السبع والعشرين النهاردة.",body)
 # about / privacy
@@ -244,7 +246,7 @@ GP=[]
 cards=f'''<div class="grid">
 <div class="card"><h2><a href="gold.html">🥇 الذهب عيار 21</a></h2><div class="big" id="lv-gold">{n(gold)} جنيه</div><div class="sub" id="lv-gold-sub">للجرام، سعر البيع عند {len(gs)} محلات، من {n(min(gl))} إلى {n(max(gl))}. السعر العالمي المحسوب {n(g21["global"]["value"])}.</div></div>
 <div class="card"><h2><a href="dollar.html">💵 الدولار</a></h2><div class="big" id="lv-usd">{usd:.2f} جنيه</div><div class="sub" id="lv-usd-sub">سعر البيع في البنك الأهلي المصري. في البنوك من {min(us):.2f} إلى {max(us):.2f}.</div></div></div>'''
-for i,((gname,_,_),r) in enumerate(zip(GOV,gw7)):
+for i,((gname,glat,glon),r) in enumerate(zip(GOV,gw7)):
     d=r["daily"]; sl=SLUG[i]; fn=f"gov-{sl}.html"; GP.append(fn)
     rows=""
     for j,dd in enumerate(d["time"]):
@@ -257,8 +259,8 @@ for i,((gname,_,_),r) in enumerate(zip(GOV,gw7)):
 {cards}
 <p>الأسعار دي أسعار السوق المصري من دليلك، ومش مقسّمة حسب المحافظة. اسأل المحل أو البنك في {gname} عن السعر النهائي والمصنعية. التفاصيل: <a href="gold.html">أسعار الذهب</a>، <a href="dollar.html">سعر الدولار</a>، <a href="gold-guide.html">دليل جرام الذهب</a>.</p>
 <h2>طقس {gname} النهاردة</h2>
-<p>العظمى {d["temperature_2m_max"][0]:.0f}° والصغرى {d["temperature_2m_min"][0]:.0f}° مئوية، والجو {WC.get(c0,"غير متاح")}.</p>
-<table><tr><th>اليوم</th><th>العظمى</th><th>الصغرى</th><th>الحالة</th><th>احتمال المطر</th></tr>{rows}</table>
+<p id="wx-day" data-lat="{glat}" data-lon="{glon}">العظمى {d["temperature_2m_max"][0]:.0f}° والصغرى {d["temperature_2m_min"][0]:.0f}° مئوية، والجو {WC.get(c0,"غير متاح")}.</p>
+<table id="wx-week" data-shape="w" data-lat="{glat}" data-lon="{glon}"><tr><th>اليوم</th><th>العظمى</th><th>الصغرى</th><th>الحالة</th><th>احتمال المطر</th></tr>{rows}</table>
 <p>الطقس محسوب لعاصمة المحافظة. المصدر: <a href="https://open-meteo.com" rel="noopener">Open-Meteo</a>.</p>
 <h2>محافظات تانية</h2><p>{others}.</p>
 <p>المصدر: <a href="https://getdaleelak.com" rel="noopener">دليلك</a> للأسعار. الأسعار استرشادية وليست نصيحة مالية.</p>'''
