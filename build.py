@@ -273,7 +273,8 @@ body=f'''<h2>الأسعار والطقس في كل محافظة</h2>
 <p>المصدر: <a href="https://getdaleelak.com" rel="noopener">دليلك</a> للأسعار و<a href="https://open-meteo.com" rel="noopener">Open-Meteo</a> للطقس.</p>'''
 page("governorates.html","أسعار الذهب والدولار وطقس كل محافظات مصر","صفحة لكل محافظة مصرية فيها سعر الذهب والدولار وتوقعات الطقس لمدة 7 أيام.",body)
 EXTRA=["gold-guide.html","governorates.html"]+GP
-urls="".join(f"<url><loc>{BASE}{'' if f=='index.html' else f}</loc></url>" for f in ["index.html","gold.html","dollar.html","currencies.html","silver.html","news.html","weather.html","egypt-weather.html","metro.html","about.html","privacy.html"]+EXTRA)
+LM=now.strftime("%Y-%m-%d")
+urls="".join(f"<url><loc>{BASE}{'' if f=='index.html' else f}</loc><lastmod>{LM}</lastmod></url>" for f in ["index.html","gold.html","dollar.html","currencies.html","silver.html","news.html","weather.html","egypt-weather.html","metro.html","about.html","privacy.html"]+EXTRA)
 open("sitemap.xml","w").write(f'<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">{urls}</urlset>')
 open("robots.txt","w").write(f"User-agent: *\nAllow: /\nSitemap: {BASE}sitemap.xml\n")
 print("ok",gold,usd,tmax)
