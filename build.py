@@ -301,4 +301,23 @@ LM=now.strftime("%Y-%m-%d")
 urls="".join(f"<url><loc>{BASE}{'' if f=='index.html' else f[:-5]}</loc><lastmod>{LM}</lastmod></url>" for f in ["index.html","gold.html","dollar.html","currencies.html","silver.html","news.html","weather.html","egypt-weather.html","metro.html","about.html","privacy.html"]+EXTRA)
 open("sitemap.xml","w").write(f'<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">{urls}</urlset>')
 open("robots.txt","w").write(f"User-agent: *\nAllow: /\nSitemap: {BASE}sitemap.xml\n")
+
+# redirect stubs for the old github.io copy (served from /docs)
+import os, xml.etree.ElementTree as _ET
+os.makedirs("docs", exist_ok=True)
+open("docs/.nojekyll","w").write("")
+_root=_ET.parse("sitemap.xml").getroot()
+for _u in _root:
+    _tgt=_u[0].text
+    _rel=_tgt[len(BASE):]
+    _fn="index.html" if _rel=="" else _rel+".html"
+    open("docs/"+_fn,"w",encoding="utf-8").write(
+      '<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8">'
+      f'<meta name="robots" content="noindex,follow"><link rel="canonical" href="{_tgt}">'
+      f'<meta http-equiv="refresh" content="0; url={_tgt}"><title>\u0627\u0646\u062a\u0642\u0644 \u0627\u0644\u0645\u0648\u0642\u0639</title></head>'
+      f'<body style="font-family:system-ui;text-align:center;padding:40px"><p>\u0627\u0644\u0645\u0648\u0642\u0639 \u0627\u062a\u0646\u0642\u0644 \u0625\u0644\u0649 \u0639\u0646\u0648\u0627\u0646 \u062c\u062f\u064a\u062f.</p>'
+      f'<p><a href="{_tgt}">{_tgt}</a></p>'
+      f'<script>location.replace("{_tgt}")</script></body></html>')
+print("docs stubs", len(os.listdir("docs")))
+
 print("ok",gold,usd,tmax)
