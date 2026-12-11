@@ -1,3 +1,3 @@
 User-agent: *
 Allow: /
-Sitemap: https://uoklee.github.io/asaar-elnaharda/sitemap.xml
+Sitemap: https://asaar-elnaharda.pages.dev/sitemap.xml
