@@ -1,6 +1,23 @@
 import json,urllib.request,datetime,html,time
-BASE="https://uoklee.github.io/asaar-elnaharda/"
-YT="https://youtube.com/@meridianworldtv"
+BASE="https://asaar-elnaharda.pages.dev/"
+YT="https://youtube.com/@MeridianWorldTV"
+AYYAM="https://ayyam.com/@moo_hoo"
+def rss_videos(limit=6):
+    import re
+    try:
+        rq=urllib.request.Request("https://www.youtube.com/feeds/videos.xml?channel_id=UCPRhsnjTvhylmuQG9UyBUBQ",headers={"User-Agent":"Mozilla/5.0"})
+        x=urllib.request.urlopen(rq,timeout=25).read().decode("utf-8","replace")
+        out=[]
+        for m in re.finditer(r"<entry>(.*?)</entry>",x,re.S):
+            e=m.group(1)
+            vid=re.search(r"<yt:videoId>(.*?)</yt:videoId>",e)
+            t=re.search(r"<title>(.*?)</title>",e,re.S)
+            d=re.search(r"<published>(.*?)</published>",e)
+            if vid and t: out.append((vid.group(1),html.unescape(t.group(1)),(d.group(1)[:10] if d else "")))
+        return out[:limit]
+    except Exception:
+        return []
+VIDEOS=rss_videos()
 def get(u):
     last=None
     for i in range(4):
@@ -37,15 +54,19 @@ def page(fn,title,desc,body,h1=None):
     stat=f'<div class="stat" id="lv-stat" data-gen="{OBS}">آخر تحديث للأسعار: {OBSC} (توقيت القاهرة)</div>' if ('lv-' in body or 'data-live' in body or 'id="calc"' in body) else ""
     out=f'''<!doctype html>
 <html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>{esc(title)}</title><meta name="description" content="{esc(desc)}"><link rel="canonical" href="{BASE}{fn if fn!='index.html' else ''}">
+<title>{esc(title)}</title><meta name="description" content="{esc(desc)}"><link rel="canonical" href="{BASE}{fn[:-5] if fn not in ('index.html',) else ''}">
 <style>{CSS}</style><script data-goatcounter="https://asaar-elnaharda.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script></head><body>
 <header><h1><a href="index.html">{esc(h1 or "أسعار النهاردة")}</a></h1><p>ذهب، دولار، طقس، ومترو القاهرة. بتتحدث كل يوم.</p></header>
 <nav>{nav}</nav><main>{stat}{body}
 <a class="yt" href="{YT}" rel="noopener">شوف الشورتات على يوتيوب</a></main>
-<footer>آخر تحديث: {UPD} (توقيت القاهرة)<br>أسعار الذهب والدولار من <a href="https://getdaleelak.com" rel="noopener">دليلك (getdaleelak.com)</a>، الطقس من <a href="https://open-meteo.com" rel="noopener">Open-Meteo</a>، المترو من <a href="https://www.cairo.gov.eg/ar/governorate-services/transportation-services/metro/metro-tickets/" rel="noopener">محافظة القاهرة</a>. الأسعار استرشادية وليست نصيحة مالية، أكد مع البائع قبل الشراء.<br><a href="about.html">عن الموقع</a> · <a href="privacy.html">سياسة الخصوصية</a></footer>
+<footer>آخر تحديث: {UPD} (توقيت القاهرة)<br>أسعار الذهب والدولار من <a href="https://getdaleelak.com" rel="noopener">دليلك (getdaleelak.com)</a>، الطقس من <a href="https://open-meteo.com" rel="noopener">Open-Meteo</a>، المترو من <a href="https://www.cairo.gov.eg/ar/governorate-services/transportation-services/metro/metro-tickets/" rel="noopener">محافظة القاهرة</a>. الأسعار استرشادية وليست نصيحة مالية، أكد مع البائع قبل الشراء.<br><b>تابعنا:</b> <a href="{YT}" rel="noopener">قناة نشرة الجيب على يوتيوب</a> · <a href="{AYYAM}" rel="noopener">قناة أيام</a><br><a href="about.html">عن الموقع</a> · <a href="privacy.html">سياسة الخصوصية</a></footer>
 <script src="live.js" charset="utf-8" defer></script>
 <script src="wx.js" charset="utf-8" defer></script>
 </body></html>'''
+    import re as _re
+    out=_re.sub(r'href="index\.html"','href="/"',out)
+    out=_re.sub(r'href="([A-Za-z0-9_-]+)\.html"',r'href="\1"',out)
+    out=_re.sub(r'href="([A-Za-z0-9_-]+)\.html#',r'href="\1#',out)
     open(fn,"w",encoding="utf-8").write(out)
 # data
 g21=A["GOLD21K-EGP"]; g24=A["GOLD24K-EGP"]; g18=A["GOLD18K-EGP"]; gp=A["GOLDPOUND-EGP"]; u=A["USD-EGP"]
@@ -62,6 +83,9 @@ body=f'''<div class="grid">
 <div class="card"><h2><a href="metro.html">🚇 المترو</a></h2><div class="big">10 إلى 20 جنيه</div><div class="sub">حسب عدد المحطات.</div></div>
 </div>
 <h2>صفحات الأسعار</h2><p>كل صفحة فيها الجدول الكامل والمصدر: <a href="gold.html">أسعار الذهب</a>، <a href="dollar.html">سعر الدولار</a>، <a href="currencies.html">أسعار العملات</a>، <a href="silver.html">سعر الفضة</a>، <a href="news.html">ملخص النهاردة</a>، <a href="weather.html">طقس القاهرة</a>، <a href="egypt-weather.html">طقس كل المحافظات</a>، <a href="metro.html">أسعار تذاكر المترو</a>، <a href="gold-guide.html">دليل جرام الذهب</a>، <a href="governorates.html">الأسعار والطقس في كل محافظة</a>.</p>'''
+if VIDEOS:
+    items="".join(f'<li><a href="https://www.youtube.com/watch?v={v}" rel="noopener">{esc(t)}</a> <span class="sub">{d}</span></li>' for v,t,d in VIDEOS)
+    body+=f'<h2>آخر الفيديوهات من القناة</h2><ul class="vids">{items}</ul><p class="sub"><a href="{YT}" rel="noopener">كل الفيديوهات على قناة نشرة الجيب</a> · <a href="{AYYAM}" rel="noopener">فيديوهات كوميدية على أيام</a></p>'
 page("index.html","أسعار النهاردة | الذهب والدولار والطقس والمترو في مصر","أسعار الذهب عيار 21 والدولار في مصر وطقس القاهرة وأسعار تذاكر المترو، بتتحدث كل يوم.",body)
 # gold
 def goldtable(a,label):
@@ -274,7 +298,7 @@ body=f'''<h2>الأسعار والطقس في كل محافظة</h2>
 page("governorates.html","أسعار الذهب والدولار وطقس كل محافظات مصر","صفحة لكل محافظة مصرية فيها سعر الذهب والدولار وتوقعات الطقس لمدة 7 أيام.",body)
 EXTRA=["gold-guide.html","governorates.html"]+GP
 LM=now.strftime("%Y-%m-%d")
-urls="".join(f"<url><loc>{BASE}{'' if f=='index.html' else f}</loc><lastmod>{LM}</lastmod></url>" for f in ["index.html","gold.html","dollar.html","currencies.html","silver.html","news.html","weather.html","egypt-weather.html","metro.html","about.html","privacy.html"]+EXTRA)
+urls="".join(f"<url><loc>{BASE}{'' if f=='index.html' else f[:-5]}</loc><lastmod>{LM}</lastmod></url>" for f in ["index.html","gold.html","dollar.html","currencies.html","silver.html","news.html","weather.html","egypt-weather.html","metro.html","about.html","privacy.html"]+EXTRA)
 open("sitemap.xml","w").write(f'<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">{urls}</urlset>')
 open("robots.txt","w").write(f"User-agent: *\nAllow: /\nSitemap: {BASE}sitemap.xml\n")
 print("ok",gold,usd,tmax)
