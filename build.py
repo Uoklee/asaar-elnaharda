@@ -70,14 +70,14 @@ def page(fn,title,desc,body,h1=None):
     open(fn,"w",encoding="utf-8").write(out)
 # data
 g21=A["GOLD21K-EGP"]; g24=A["GOLD24K-EGP"]; g18=A["GOLD18K-EGP"]; gp=A["GOLDPOUND-EGP"]; u=A["USD-EGP"]
-gs=[s for s in g21["sellers"] if s.get("sell")]; gl=sorted(s["sell"] for s in gs); gold=gl[len(gl)//2]
+gs=[s for s in g21["sellers"] if s.get("sell")]; gl=sorted(s["sell"] for s in gs); gold=round(sum(gl)/len(gl))
 nbe=[s for s in u["sellers"] if "NBE" in s["seller"]]
 usd=nbe[0]["sell"] if nbe else u["directions"]["sell"]["best"]["value"]
 us=[s["sell"] for s in u["sellers"] if s.get("sell")]
 tmax=w["temperature_2m_max"][0]; tmin=w["temperature_2m_min"][0]
 # index
 body=f'''<div class="grid">
-<div class="card"><h2><a href="gold.html">🥇 الذهب عيار 21</a></h2><div class="big" id="lv-gold">{n(gold)} جنيه</div><div class="sub" id="lv-gold-sub">للجرام، سعر البيع عند {len(gs)} محلات، من {n(min(gl))} إلى {n(max(gl))}. السعر العالمي المحسوب {n(g21["global"]["value"])}.</div></div>
+<div class="card"><h2><a href="gold.html">🥇 متوسط محلات الصاغة – عيار 21</a></h2><div class="big" id="lv-gold">{n(gold)} جنيه</div><div class="sub" id="lv-gold-sub">متوسط سعر البيع عند {len(gs)} محلات صاغة، من {n(min(gl))} إلى {n(max(gl))} للجرام. ده متوسط محلات مش السعر الرسمي. السعر العالمي المحسوب {n(g21["global"]["value"])}.</div></div>
 <div class="card"><h2><a href="dollar.html">💵 الدولار</a></h2><div class="big" id="lv-usd">{usd:.2f} جنيه</div><div class="sub" id="lv-usd-sub">سعر البيع في البنك الأهلي المصري. في البنوك من {min(us):.2f} إلى {max(us):.2f}.</div></div>
 <div class="card"><h2><a href="weather.html">⛅ طقس القاهرة</a></h2><div class="big" id="wx-card" data-lat="30.04" data-lon="31.24">{tmax:.0f}° / {tmin:.0f}°</div><div class="sub">العظمى والصغرى النهاردة.</div></div>
 <div class="card"><h2><a href="metro.html">🚇 المترو</a></h2><div class="big">10 إلى 20 جنيه</div><div class="sub">حسب عدد المحطات.</div></div>
@@ -91,9 +91,10 @@ page("index.html","أسعار النهاردة | الذهب والدولار و�
 def goldtable(a,label):
     rows="".join(f'<tr><td>{esc(name(s))}</td><td>{n(s["buy"],2)}</td><td>{n(s["sell"],2)}</td></tr>' for s in a["sellers"] if s.get("buy") and s.get("sell"))
     return f'<h2>{label}</h2><div data-live="gt" data-asset="{a["id"]}"><table><tr><th>المحل</th><th>شراء منك</th><th>بيع لك</th></tr>{rows}</table></div>' if rows else ""
-body=f'''<h2>سعر الذهب النهاردة في مصر</h2>
+body=f'''<h2>متوسط سعر الذهب عيار 21 في محلات الصاغة النهاردة</h2>
 <p class="sub" id="lv-time"></p>
-<p id="lv-gold-p">عيار 21 يتراوح بين {n(min(gl))} و{n(max(gl))} جنيه للجرام (سعر البيع للمشتري). السعر العالمي محسوباً بالجنيه: {n(g21["global"]["value"])} جنيه للجرام. الفرق بين السعرين راجع للمصنعية وهامش المحلات.</p>
+<p id="lv-gold-p">متوسط محلات الصاغة النهاردة لعيار 21 حوالي {n(gold)} جنيه للجرام (سعر البيع للمشتري)، والأسعار بتتراوح بين {n(min(gl))} و{n(max(gl))} عند {len(gs)} محلات. الرقم ده متوسط محلات وليس السعر الرسمي: الأرقام اللي بتتنشر في الأخبار زي اليوم السابع ومصراوي بتكون أقل عادةً بعشرات الجنيهات لأنها مش شاملة المصنعية وهامش المحل. السعر العالمي محسوباً بالجنيه: {n(g21["global"]["value"])} جنيه للجرام.</p>
+<p class="sub">يعني لو شفت رقم أقل في الأخبار أو على قناة تانية، الفرق غالباً في إن الرقم ده متوسط بيع محلات فعلي، والتاني سعر مرجعي بدون مصنعية.</p>
 <p>"بيع لك" هو اللي بتدفعه لما تشتري، و"شراء منك" هو اللي المحل بيدفعه لما تبيع له.</p>
 {goldtable(g21,"عيار 21 (جنيه للجرام)")}{goldtable(g24,"عيار 24 (جنيه للجرام)")}{goldtable(g18,"عيار 18 (جنيه للجرام)")}{goldtable(gp,"الجنيه الذهب (جنيه)")}
 <p>المصدر: <a href="https://getdaleelak.com" rel="noopener">دليلك</a>. الأسعار استرشادية، اتأكد من المحل قبل الشراء أو البيع.</p>'''
@@ -236,7 +237,7 @@ body=f'''<h2>دليل جرام الذهب في مصر</h2>
 <p class="sub" id="lv-time"></p>
 <p>الذهب في مصر بيتباع بالجرام، وسعر الجرام بيختلف حسب العيار. الصفحة دي بتشرح يعني إيه عيار، وإزاي تحسب تكلفة اللي بتشتريه أو بتبيعه، وإيه الفرق بين سعر الشراء والبيع. الأسعار تحت أسعار حية من دليلك.</p>
 <div class="grid">
-<div class="card"><h2>🥇 عيار 21</h2><div class="big" id="lv-gold">{n(gold)} جنيه</div><div class="sub" id="lv-gold-sub">للجرام، سعر البيع عند {len(gs)} محلات، من {n(min(gl))} إلى {n(max(gl))}. السعر العالمي المحسوب {n(g21["global"]["value"])}.</div></div>
+<div class="card"><h2>🥇 متوسط محلات الصاغة – عيار 21</h2><div class="big" id="lv-gold">{n(gold)} جنيه</div><div class="sub" id="lv-gold-sub">متوسط سعر البيع عند {len(gs)} محلات صاغة، من {n(min(gl))} إلى {n(max(gl))} للجرام. ده متوسط محلات مش السعر الرسمي. السعر العالمي المحسوب {n(g21["global"]["value"])}.</div></div>
 <div class="card"><h2>الجنيه الذهب</h2><div class="big"><span id="lv-pound">{n(pds)}</span> جنيه</div><div class="sub">سعر البيع للقطعة (وسيط المحلات).</div></div>
 </div>
 <h2>يعني إيه عيار؟</h2>
@@ -268,7 +269,7 @@ gw7=get(f"https://api.open-meteo.com/v1/forecast?latitude={lat}&longitude={lon}&
 assert isinstance(gw7,list) and len(gw7)==27
 GP=[]
 cards=f'''<div class="grid">
-<div class="card"><h2><a href="gold.html">🥇 الذهب عيار 21</a></h2><div class="big" id="lv-gold">{n(gold)} جنيه</div><div class="sub" id="lv-gold-sub">للجرام، سعر البيع عند {len(gs)} محلات، من {n(min(gl))} إلى {n(max(gl))}. السعر العالمي المحسوب {n(g21["global"]["value"])}.</div></div>
+<div class="card"><h2><a href="gold.html">🥇 متوسط محلات الصاغة – عيار 21</a></h2><div class="big" id="lv-gold">{n(gold)} جنيه</div><div class="sub" id="lv-gold-sub">متوسط سعر البيع عند {len(gs)} محلات صاغة، من {n(min(gl))} إلى {n(max(gl))} للجرام. ده متوسط محلات مش السعر الرسمي. السعر العالمي المحسوب {n(g21["global"]["value"])}.</div></div>
 <div class="card"><h2><a href="dollar.html">💵 الدولار</a></h2><div class="big" id="lv-usd">{usd:.2f} جنيه</div><div class="sub" id="lv-usd-sub">سعر البيع في البنك الأهلي المصري. في البنوك من {min(us):.2f} إلى {max(us):.2f}.</div></div></div>'''
 for i,((gname,glat,glon),r) in enumerate(zip(GOV,gw7)):
     d=r["daily"]; sl=SLUG[i]; fn=f"gov-{sl}.html"; GP.append(fn)
