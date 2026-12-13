@@ -34,6 +34,7 @@ A={a["id"]:a for a in feed["assets"]}
 w=get("https://api.open-meteo.com/v1/forecast?latitude=30.04&longitude=31.24&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=Africa/Cairo&forecast_days=7")["daily"]
 now=datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=2)))
 UPD=now.strftime("%Y-%m-%d %H:%M")
+VER=now.strftime("%Y%m%d%H%M")
 OBS=min(A["GOLD21K-EGP"]["observedAt"],A["USD-EGP"]["observedAt"])
 OBSC=datetime.datetime.fromisoformat(OBS.replace("Z","+00:00")).astimezone(datetime.timezone(datetime.timedelta(hours=2))).strftime("%H:%M بتاع %d/%m")
 def n(x,d=0): return f"{x:,.{d}f}"
@@ -60,8 +61,8 @@ def page(fn,title,desc,body,h1=None):
 <nav>{nav}</nav><main>{stat}{body}
 <a class="yt" href="{YT}" rel="noopener">شوف الشورتات على يوتيوب</a></main>
 <footer>آخر تحديث: {UPD} (توقيت القاهرة)<br>أسعار الذهب والدولار من <a href="https://getdaleelak.com" rel="noopener">دليلك (getdaleelak.com)</a>، الطقس من <a href="https://open-meteo.com" rel="noopener">Open-Meteo</a>، المترو من <a href="https://www.cairo.gov.eg/ar/governorate-services/transportation-services/metro/metro-tickets/" rel="noopener">محافظة القاهرة</a>. الأسعار استرشادية وليست نصيحة مالية، أكد مع البائع قبل الشراء.<br><b>تابعنا:</b> <a href="{YT}" rel="noopener">قناة نشرة الجيب على يوتيوب</a> · <a href="{AYYAM}" rel="noopener">قناة أيام</a><br><a href="about.html">عن الموقع</a> · <a href="privacy.html">سياسة الخصوصية</a></footer>
-<script src="live.js" charset="utf-8" defer></script>
-<script src="wx.js" charset="utf-8" defer></script>
+<script src="live.js?v={VER}" charset="utf-8" defer></script>
+<script src="wx.js?v={VER}" charset="utf-8" defer></script>
 </body></html>'''
     import re as _re
     out=_re.sub(r'href="index\.html"','href="/"',out)
@@ -302,6 +303,11 @@ LM=now.strftime("%Y-%m-%d")
 urls="".join(f"<url><loc>{BASE}{'' if f=='index.html' else f[:-5]}</loc><lastmod>{LM}</lastmod></url>" for f in ["index.html","gold.html","dollar.html","currencies.html","silver.html","news.html","weather.html","egypt-weather.html","metro.html","about.html","privacy.html"]+EXTRA)
 open("sitemap.xml","w").write(f'<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">{urls}</urlset>')
 open("robots.txt","w").write(f"User-agent: *\nAllow: /\nSitemap: {BASE}sitemap.xml\n")
+
+open("_headers","w").write("""/*
+  Cache-Control: public, max-age=0, must-revalidate
+  CDN-Cache-Control: max-age=0
+""")
 
 # redirect stubs for the old github.io copy (served from /docs)
 import os, xml.etree.ElementTree as _ET
