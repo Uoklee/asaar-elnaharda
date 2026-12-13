@@ -57,7 +57,7 @@ fetch('https://getdaleelak.com/api/v1/feed.json',{cache:'no-cache'}).then(functi
   var gold=Math.round(gl.reduce(function(a,b){return a+b},0)/gl.length),lo=gl[0],hi=gl[gl.length-1];
   set('lv-gold',F(gold,0)+' جنيه');
   set('lv-gold-sub','متوسط سعر البيع عند '+gs.length+' محلات صاغة، من '+F(lo,0)+' إلى '+F(hi,0)+' للجرام. ده متوسط محلات مش السعر الرسمي. السعر العالمي المحسوب '+F(g.global.value,0)+'.');
-  set('lv-gold-p','متوسط محلات الصاغة النهاردة لعيار 21 حوالي '+F(gold,0)+' جنيه للجرام (سعر البيع للمشتري)، والأسعار بتتراوح بين '+F(lo,0)+' و'+F(hi,0)+' عند '+gs.length+' محلات. الرقم ده متوسط محلات وليس السعر الرسمي: الأرقام اللي بتتنشر في الأخبار زي اليوم السابع ومصراوي بتكون أقل عادةً بعشرات الجنيهات لأنها مش شاملة المصنعية وهامش المحل. السعر العالمي محسوباً بالجنيه: '+F(g.global.value,0)+' جنيه للجرام.');
+  set('lv-gold-p','الرقم اللي فوق متوسط سعر البيع في '+gs.length+' محلات صاغة، والأرقام اللي بتتنشر في الأخبار سعر مرجعي منفصل، فممكن يختلفوا في الوقت أو في المرجع.');
  }
  if(document.getElementById('lv-usd')||document.getElementById('lv-usd-p')){
   var nbe=u.sellers.filter(function(s){return /NBE/.test(s.seller)&&ok(s.sell)});
