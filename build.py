@@ -1,4 +1,5 @@
 import json,urllib.request,datetime,html,time
+from zoneinfo import ZoneInfo
 BASE="https://asaar-elnaharda.pages.dev/"
 YT="https://youtube.com/@MeridianWorldTV"
 AYYAM="https://ayyam.com/@moo_hoo"
@@ -29,14 +30,21 @@ def get(u):
             if i<3: time.sleep(3*(i+1))
     raise last
 esc=html.escape
-feed=get("https://getdaleelak.com/api/v1/feed.json")
+try:
+    feed=get("https://getdaleelak.com/api/v1/feed.json")
+except Exception:
+    print("::error::Could not fetch prices from Daleelak. Keeping the last published site.", flush=True)
+    raise
 A={a["id"]:a for a in feed["assets"]}
 w=get("https://api.open-meteo.com/v1/forecast?latitude=30.04&longitude=31.24&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=Africa/Cairo&forecast_days=7")["daily"]
-now=datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=2)))
+now=datetime.datetime.now(ZoneInfo("Africa/Cairo"))
 UPD=now.strftime("%Y-%m-%d %H:%M")
 VER=now.strftime("%Y%m%d%H%M")
 OBS=min(A["GOLD21K-EGP"]["observedAt"],A["USD-EGP"]["observedAt"])
-OBSC=datetime.datetime.fromisoformat(OBS.replace("Z","+00:00")).astimezone(datetime.timezone(datetime.timedelta(hours=2))).strftime("%H:%M بتاع %d/%m")
+OBSC=datetime.datetime.fromisoformat(OBS.replace("Z","+00:00")).astimezone(ZoneInfo("Africa/Cairo")).strftime("%H:%M بتاع %d/%m")
+price_age=(now-datetime.datetime.fromisoformat(OBS.replace("Z","+00:00"))).total_seconds()/3600
+price_old=price_age>6 or any(A[k].get("freshness",{}).get("stale") is True for k in ("GOLD21K-EGP","USD-EGP"))
+print(f"Daleelak fetch OK: gold={A['GOLD21K-EGP']['observedAt']} USD={A['USD-EGP']['observedAt']} stale={price_old}",flush=True)
 def n(x,d=0): return f"{x:,.{d}f}"
 def name(s): return s.get("sellerAr") or s["seller"]
 CSS="""*{box-sizing:border-box}body{margin:0;font-family:system-ui,"Segoe UI",Tahoma,sans-serif;background:#f6f4ee;color:#1d1d1b;line-height:1.7}
@@ -52,7 +60,9 @@ h2{margin-top:24px}p{margin:8px 0}
 NAV=[("index.html","الرئيسية"),("gold.html","الذهب"),("dollar.html","الدولار"),("currencies.html","العملات"),("silver.html","الفضة"),("news.html","ملخص النهاردة"),("weather.html","الطقس"),("egypt-weather.html","طقس المحافظات"),("metro.html","المترو"),("gold-guide.html","دليل الذهب"),("governorates.html","المحافظات")]
 def page(fn,title,desc,body,h1=None):
     nav="".join(f'<a href="{f}">{t}</a>' for f,t in NAV)
-    stat=f'<div class="stat" id="lv-stat" data-gen="{OBS}">آخر تحديث للأسعار: {OBSC} (توقيت القاهرة)</div>' if ('lv-' in body or 'data-live' in body or 'id="calc"' in body) else ""
+    status_class="stat old" if price_old else "stat"
+    warning=" · دي آخر الأسعار المتاحة من المصدر وممكن تكون اتغيرت." if price_old else ""
+    stat=f'<div class="{status_class}" id="lv-stat" data-gen="{esc(OBS)}" data-stale="{int(price_old)}">آخر تحديث للأسعار: {OBSC} (توقيت القاهرة){warning}</div>' if ('lv-' in body or 'data-live' in body or 'id="calc"' in body) else ""
     out=f'''<!doctype html>
 <html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{esc(title)}</title><meta name="description" content="{esc(desc)}"><link rel="canonical" href="{BASE}{fn[:-5] if fn not in ('index.html',) else ''}">
