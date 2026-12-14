@@ -73,7 +73,8 @@ function run(url){
   try{LS.setItem(key,JSON.stringify({t:Date.now(),d:payload}))}catch(e){}
   paint(mode,payload,coord,new Date());
  }).catch(function(){
-  note('تعذّر تحديث الطقس من المتصفح — الأرقام اللي فوق من آخر تحديث للسيرفر.','wx-old');
+  var noServer=el.textContent.includes('مش متاح دلوقتي')||c&&c.textContent.trim()==='غير متاح'||dd&&dd.textContent.includes('مش متاح دلوقتي')||g&&g.rows.length<=1;
+  note(noServer?'الطقس مش متاح دلوقتي من المصدر.':'تعذّر تحديث الطقس من المتصفح. الأرقام اللي فوق من آخر تحديث للسيرفر.','wx-old');
  });
 }
 window.wxRun=run;
