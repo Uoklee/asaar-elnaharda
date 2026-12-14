@@ -29,15 +29,21 @@ var stat=function(iso,live,bad,src){
  var els=document.querySelectorAll(sel);
  for(var k=0;k<els.length;k++){var s=document.createElement('small');s.className='ts'+(old?' old':'');s.textContent=(old?'\u0622\u062e\u0631 \u0633\u0639\u0631 \u0645\u062a\u0627\u062d \u0645\u0646 ':'\u0622\u062e\u0631 \u062a\u062d\u062f\u064a\u062b ')+when;els[k].parentNode.insertBefore(s,els[k].nextSibling)}
 };
-var sd=document.getElementById('lv-stat');if(sd)stat(null,true,false);
+var sd=document.getElementById('lv-stat');if(sd){stat(null,true,sd.getAttribute('data-stale')==='1');sd.insertAdjacentText('beforeend',' · بنراجع آخر أسعار المصدر…');}
 if(!document.querySelector('[data-live],#lv-gold,#lv-usd,#lv-l1,#calc'))return;
 var T=function(a,h1){
  var r=(a.sellers||[]).filter(function(s){return ok(s.buy)&&ok(s.sell)});
  if(!r.length)throw 0;
  return '<table><tr><th>'+h1+'</th><th>\u0634\u0631\u0627\u0621 \u0645\u0646\u0643</th><th>\u0628\u064a\u0639 \u0644\u0643</th></tr>'+r.map(function(s){return '<tr><td>'+E(nm(s))+'</td><td>'+F(s.buy,2)+'</td><td>'+F(s.sell,2)+'</td></tr>'}).join('')+'</table>';
 };
-fetch('https://getdaleelak.com/api/v1/feed.json',{cache:'no-cache'}).then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(f){
+var priceOptions={cache:'no-store'};
+if(typeof AbortSignal!=='undefined'&&AbortSignal.timeout)priceOptions.signal=AbortSignal.timeout(10000);
+fetch('https://getdaleelak.com/api/v1/feed.json',priceOptions).then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(f){
  var A={};f.assets.forEach(function(a){A[a.id]=a});
+ var observations=['GOLD21K-EGP','USD-EGP'].map(function(k){return Date.parse(A[k]&&A[k].observedAt)});
+ if(observations.some(function(t){return !Number.isFinite(t)||t>Date.now()+300000}))throw new Error('Invalid price timestamps');
+ var observed=Math.min.apply(null,observations), serverObserved=sd?Date.parse(sd.getAttribute('data-gen')):NaN;
+ if(Number.isFinite(serverObserved)&&observed<serverObserved)throw new Error('Source returned an older snapshot');
  var jobs=[];
  var set=function(id,html){jobs.push(function(){var e=document.getElementById(id);if(e)e.innerHTML=html})};
  var g=A['GOLD21K-EGP'],u=A['USD-EGP'];
@@ -108,8 +114,8 @@ fetch('https://getdaleelak.com/api/v1/feed.json',{cache:'no-cache'}).then(functi
   if(!a)throw 0;
   var h=T(a,el.getAttribute('data-live')==='ut'?'\u0627\u0644\u0628\u0646\u0643':'\u0627\u0644\u0645\u062d\u0644');jobs.push(function(){el.innerHTML=h});
  });
- var oa=[A['GOLD21K-EGP'],A['USD-EGP']].filter(Boolean),od=oa.map(function(a){return a.observedAt}).filter(Boolean).sort()[0],fs=oa.some(function(a){return a.freshness&&a.freshness.stale===true});
- jobs.push(function(){stat(od||f.generatedAt,true,fs,'browser')});
+ var fs=[g,u].some(function(a){return a.freshness&&a.freshness.stale===true});
+ jobs.push(function(){stat(new Date(observed).toISOString(),true,fs,'browser')});
  jobs.forEach(function(j){j()});
 }).catch(function(){stat(null,false,false)});
 })();
