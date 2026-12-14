@@ -1,6 +1,13 @@
 name: daily
 on:
-  schedule: [{cron: "23 4,10,16 * * *"}, {cron: "53 4,10,16 * * *"}, {cron: "37 1,7,13,19 * * *"}, {cron: "11 3,9,15,21 * * *"}]
+  schedule:
+    - cron: "23 4,10,16 * * *"
+    - cron: "53 4,10,16 * * *"
+    - cron: "37 1,7,13,19 * * *"
+    - cron: "11 3,9,15,21 * * *"
+    # First morning source snapshot is dated 05:00 Cairo; allow it time to publish.
+    - cron: "8,28 5 * * *"
+      timezone: "Africa/Cairo"
   workflow_dispatch:
 permissions: {contents: write}
 jobs:
