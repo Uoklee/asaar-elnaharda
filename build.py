@@ -55,7 +55,7 @@ main{max-width:900px;margin:auto;padding:16px}.grid{display:grid;grid-template-c
 .big{font-size:28px;font-weight:700}.sub{font-size:13px;color:#666;margin-top:4px}
 table{width:100%;border-collapse:collapse;background:#fff;border-radius:12px;overflow:hidden;margin:10px 0}td,th{padding:10px;border-bottom:1px solid #eee;text-align:right;font-size:14px}
 footer{padding:24px 16px;text-align:center;color:#666;font-size:12px}.yt{display:block;background:#c4302b;color:#fff;text-align:center;padding:12px;border-radius:12px;text-decoration:none;margin-top:16px}
-h2{margin-top:24px}p{margin:8px 0}
+h2{margin-top:24px}p{margin:8px 0}.gov-links{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:4px 16px;padding-inline-start:24px}.gov-links a{color:#14342b}
 .stat{background:#e8f3ee;color:#14342b;border-radius:10px;padding:8px 12px;font-size:13px;margin:0 0 12px}.stat.old{background:#fff1d6;color:#7a4a00}.stat b{font-weight:700}.ts{display:block;font-size:12px;color:#666;margin:2px 0 6px}.ts.old{color:#a35a00}"""
 NAV=[("index.html","الرئيسية"),("gold.html","الذهب"),("dollar.html","الدولار"),("currencies.html","العملات"),("silver.html","الفضة"),("news.html","ملخص النهاردة"),("weather.html","الطقس"),("egypt-weather.html","طقس المحافظات"),("metro.html","المترو"),("gold-guide.html","دليل الذهب"),("governorates.html","المحافظات")]
 def page(fn,title,desc,body,h1=None):
@@ -97,7 +97,7 @@ body=f'''<div class="grid">
 if VIDEOS:
     items="".join(f'<li><a href="https://www.youtube.com/watch?v={v}" rel="noopener">{esc(t)}</a> <span class="sub">{d}</span></li>' for v,t,d in VIDEOS)
     body+=f'<h2>آخر الفيديوهات من القناة</h2><ul class="vids">{items}</ul><p class="sub"><a href="{YT}" rel="noopener">كل الفيديوهات على قناة نشرة الجيب</a> · <a href="{AYYAM}" rel="noopener">فيديوهات كوميدية على أيام</a></p>'
-page("index.html","أسعار النهاردة | الذهب والدولار والطقس والمترو في مصر","أسعار الذهب عيار 21 والدولار في مصر وطقس القاهرة وأسعار تذاكر المترو، بتتحدث كل يوم.",body)
+home_body=body
 # gold
 def goldtable(a,label):
     rows="".join(f'<tr><td>{esc(name(s))}</td><td>{n(s["buy"],2)}</td><td>{n(s["sell"],2)}</td></tr>' for s in a["sellers"] if s.get("buy") and s.get("sell"))
@@ -275,6 +275,9 @@ page("gold-guide.html","دليل جرام الذهب في مصر: العيارا
 # governorates
 SLUG=["cairo","giza","alexandria","qalyubia","port-said","suez","damietta","dakahlia","sharqia","gharbia","kafr-el-sheikh","monufia","beheira","ismailia","fayoum","beni-suef","minya","asyut","sohag","qena","luxor","aswan","red-sea","new-valley","matrouh","north-sinai","south-sinai"]
 assert len(SLUG)==27 and len(set(SLUG))==27
+home_govs="".join(f'<li><a href="gov-{slug}.html">{esc(gov[0])}</a></li>' for slug,gov in zip(SLUG,GOV))
+home_body+=f'<section aria-labelledby="home-gov-title"><h2 id="home-gov-title">الأسعار والطقس حسب المحافظة</h2><ul class="gov-links">{home_govs}</ul></section>'
+page("index.html","أسعار النهاردة | الذهب والدولار والطقس والمترو في مصر","أسعار الذهب عيار 21 والدولار في مصر وطقس القاهرة وأسعار تذاكر المترو، بتتحدث كل يوم.",home_body)
 gw7=get(f"https://api.open-meteo.com/v1/forecast?latitude={lat}&longitude={lon}&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max,weather_code&timezone=Africa/Cairo&forecast_days=7")
 assert isinstance(gw7,list) and len(gw7)==27
 GP=[]
