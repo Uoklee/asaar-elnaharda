@@ -1,5 +1,7 @@
 import json,urllib.request,datetime,html,time
 from zoneinfo import ZoneInfo
+from urllib.error import HTTPError
+from email.utils import parsedate_to_datetime
 BASE="https://asaar-elnaharda.pages.dev/"
 YT="https://youtube.com/@MeridianWorldTV"
 AYYAM="https://ayyam.com/@moo_hoo"
@@ -36,7 +38,44 @@ except Exception:
     print("::error::Could not fetch prices from Daleelak. Keeping the last published site.", flush=True)
     raise
 A={a["id"]:a for a in feed["assets"]}
-w=get("https://api.open-meteo.com/v1/forecast?latitude=30.04&longitude=31.24&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=Africa/Cairo&forecast_days=7")["daily"]
+GOV=[("القاهرة",30.04,31.24),("الجيزة",30.01,31.21),("الإسكندرية",31.20,29.92),("القليوبية",30.47,31.18),("بورسعيد",31.27,32.30),("السويس",29.97,32.55),("دمياط",31.42,31.81),("الدقهلية",31.04,31.38),("الشرقية",30.59,31.50),("الغربية",30.79,31.00),("كفر الشيخ",31.11,30.94),("المنوفية",30.56,31.01),("البحيرة",31.04,30.47),("الإسماعيلية",30.60,32.27),("الفيوم",29.31,30.84),("بني سويف",29.07,31.10),("المنيا",28.11,30.75),("أسيوط",27.18,31.18),("سوهاج",26.56,31.70),("قنا",26.16,32.72),("الأقصر",25.70,32.64),("أسوان",24.09,32.90),("البحر الأحمر",27.26,33.81),("الوادي الجديد",25.45,30.55),("مطروح",31.35,27.24),("شمال سيناء",31.13,33.80),("جنوب سيناء",28.24,33.62)]
+assert len(GOV)==27 and len({g[0] for g in GOV})==27
+WC={0:"صافي",1:"صافي غالباً",2:"غائم جزئياً",3:"غائم",45:"شبورة",48:"شبورة",51:"رذاذ خفيف",53:"رذاذ",55:"رذاذ كثيف",61:"مطر خفيف",63:"مطر",65:"مطر غزير",71:"ثلج خفيف",73:"ثلج",75:"ثلج كثيف",80:"زخات مطر خفيفة",81:"زخات مطر",82:"زخات مطر غزيرة",95:"عواصف رعدية",96:"عواصف رعدية وبرد",99:"عواصف رعدية وبرد"}
+lat=",".join(str(g[1]) for g in GOV); lon=",".join(str(g[2]) for g in GOV)
+WX_UNAVAILABLE="الطقس مش متاح دلوقتي من المصدر."
+def weather():
+    url=f"https://api.open-meteo.com/v1/forecast?latitude={lat}&longitude={lon}&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max,weather_code&timezone=Africa/Cairo&forecast_days=7"
+    keys=("time","temperature_2m_max","temperature_2m_min","precipitation_probability_max","weather_code")
+    for attempt in range(2):
+        try:
+            req=urllib.request.Request(url,headers={"User-Agent":"asaar-elnaharda-site/1.0"})
+            with urllib.request.urlopen(req,timeout=20) as res:
+                records=json.load(res)
+            if not isinstance(records,list) or len(records)!=len(GOV):
+                raise ValueError("unexpected forecast count")
+            for record in records:
+                d=record["daily"]
+                if any(len(d[k])!=7 for k in keys): raise ValueError("incomplete forecast")
+                if any(not isinstance(v,(int,float)) for k in keys[1:3] for v in d[k]): raise ValueError("missing temperatures")
+                for value in d["time"]: datetime.date.fromisoformat(value)
+            print("Open-Meteo fetch OK: one forecast request for 27 governorates",flush=True)
+            return records
+        except (OSError,ValueError,KeyError,TypeError) as exc:
+            delay=10
+            retry=not isinstance(exc,HTTPError) or exc.code==429 or exc.code>=500
+            if isinstance(exc,HTTPError) and exc.headers and (h:=exc.headers.get("Retry-After")):
+                try:
+                    delay=max(delay,int(h) if h.isdigit() else (parsedate_to_datetime(h)-datetime.datetime.now(datetime.timezone.utc)).total_seconds())
+                except (ValueError,TypeError,OverflowError):
+                    delay=60
+            if attempt==0 and retry and delay<=60:
+                print(f"::warning::Open-Meteo forecast unavailable ({exc}); retrying in {delay:.0f}s",flush=True)
+                time.sleep(delay)
+                continue
+            print(f"::warning::Open-Meteo forecast unavailable ({exc}); publishing prices with weather marked unavailable.",flush=True)
+            return None
+gw7=weather()
+w=gw7[0]["daily"] if gw7 else None
 now=datetime.datetime.now(ZoneInfo("Africa/Cairo"))
 UPD=now.strftime("%Y-%m-%d %H:%M")
 VER=now.strftime("%Y%m%d%H%M")
@@ -85,12 +124,14 @@ gs=[s for s in g21["sellers"] if s.get("sell")]; gl=sorted(s["sell"] for s in gs
 nbe=[s for s in u["sellers"] if "NBE" in s["seller"]]
 usd=nbe[0]["sell"] if nbe else u["directions"]["sell"]["best"]["value"]
 us=[s["sell"] for s in u["sellers"] if s.get("sell")]
-tmax=w["temperature_2m_max"][0]; tmin=w["temperature_2m_min"][0]
+tmax=w["temperature_2m_max"][0] if w else None; tmin=w["temperature_2m_min"][0] if w else None
+wx_card=f"{tmax:.0f}° / {tmin:.0f}°" if w else "غير متاح"
+wx_cairo=f"النهاردة العظمى {tmax:.0f}° والصغرى {tmin:.0f}° مئوية." if w else WX_UNAVAILABLE
 # index
 body=f'''<div class="grid">
 <div class="card"><h2><a href="gold.html">🥇 متوسط محلات الصاغة – عيار 21</a></h2><div class="big" id="lv-gold">{n(gold)} جنيه</div><div class="sub" id="lv-gold-sub">متوسط سعر البيع عند {len(gs)} محلات صاغة، من {n(min(gl))} إلى {n(max(gl))} للجرام. ده متوسط محلات مش السعر الرسمي. السعر العالمي المحسوب {n(g21["global"]["value"])}.</div></div>
 <div class="card"><h2><a href="dollar.html">💵 الدولار</a></h2><div class="big" id="lv-usd">{usd:.2f} جنيه</div><div class="sub" id="lv-usd-sub">سعر البيع في البنك الأهلي المصري. في البنوك من {min(us):.2f} إلى {max(us):.2f}.</div></div>
-<div class="card"><h2><a href="weather.html">⛅ طقس القاهرة</a></h2><div class="big" id="wx-card" data-lat="30.04" data-lon="31.24">{tmax:.0f}° / {tmin:.0f}°</div><div class="sub">العظمى والصغرى النهاردة.</div></div>
+<div class="card"><h2><a href="weather.html">⛅ طقس القاهرة</a></h2><div class="big" id="wx-card" data-lat="30.04" data-lon="31.24">{wx_card}</div><div class="sub">العظمى والصغرى النهاردة.</div></div>
 <div class="card"><h2><a href="metro.html">🚇 المترو</a></h2><div class="big">10 إلى 20 جنيه</div><div class="sub">حسب عدد المحطات.</div></div>
 </div>
 <h2>صفحات الأسعار</h2><p>كل صفحة فيها الجدول الكامل والمصدر: <a href="gold.html">أسعار الذهب</a>، <a href="dollar.html">سعر الدولار</a>، <a href="currencies.html">أسعار العملات</a>، <a href="silver.html">سعر الفضة</a>، <a href="news.html">ملخص النهاردة</a>، <a href="weather.html">طقس القاهرة</a>، <a href="egypt-weather.html">طقس كل المحافظات</a>، <a href="metro.html">أسعار تذاكر المترو</a>، <a href="gold-guide.html">دليل جرام الذهب</a>، <a href="governorates.html">الأسعار والطقس في كل محافظة</a>.</p>'''
@@ -122,11 +163,11 @@ page("dollar.html","سعر الدولار النهاردة في البنوك ا�
 # weather
 days=["الاثنين","الثلاثاء","الأربعاء","الخميس","الجمعة","السبت","الأحد"]
 rows=""
-for i,d in enumerate(w["time"]):
+for i,d in enumerate(w["time"] if w else []):
     dt=datetime.date.fromisoformat(d); p=w["precipitation_probability_max"][i]
     rows+=f'<tr><td>{days[dt.weekday()]} {d}</td><td>{w["temperature_2m_max"][i]:.0f}°</td><td>{w["temperature_2m_min"][i]:.0f}°</td><td>{"-" if p is None else f"{p:.0f}%"}</td></tr>'
 body=f'''<h2>طقس القاهرة لمدة 7 أيام</h2>
-<p id="wx-day" data-lat="30.04" data-lon="31.24">النهاردة العظمى {tmax:.0f}° والصغرى {tmin:.0f}° مئوية.</p>
+<p id="wx-day" data-lat="30.04" data-lon="31.24">{wx_cairo}</p>
 <table id="wx-week" data-lat="30.04" data-lon="31.24"><tr><th>اليوم</th><th>العظمى</th><th>الصغرى</th><th>احتمال المطر</th></tr>{rows}</table>
 <p>المصدر: <a href="https://open-meteo.com" rel="noopener">Open-Meteo</a>، إحداثيات وسط القاهرة.</p>'''
 page("weather.html","طقس القاهرة النهاردة وتوقعات 7 أيام","درجات الحرارة العظمى والصغرى واحتمال المطر في القاهرة للأيام السبعة الجاية.",body)
@@ -144,19 +185,15 @@ body='''<h2>أسعار تذاكر مترو الأنفاق</h2>
 page("metro.html","أسعار تذاكر مترو الأنفاق في القاهرة","أسعار تذاكر مترو القاهرة حسب عدد المحطات والاشتراك الشهري، من موقع محافظة القاهرة.",body)
 
 # governorates
-GOV=[("القاهرة",30.04,31.24),("الجيزة",30.01,31.21),("الإسكندرية",31.20,29.92),("القليوبية",30.47,31.18),("بورسعيد",31.27,32.30),("السويس",29.97,32.55),("دمياط",31.42,31.81),("الدقهلية",31.04,31.38),("الشرقية",30.59,31.50),("الغربية",30.79,31.00),("كفر الشيخ",31.11,30.94),("المنوفية",30.56,31.01),("البحيرة",31.04,30.47),("الإسماعيلية",30.60,32.27),("الفيوم",29.31,30.84),("بني سويف",29.07,31.10),("المنيا",28.11,30.75),("أسيوط",27.18,31.18),("سوهاج",26.56,31.70),("قنا",26.16,32.72),("الأقصر",25.70,32.64),("أسوان",24.09,32.90),("البحر الأحمر",27.26,33.81),("الوادي الجديد",25.45,30.55),("مطروح",31.35,27.24),("شمال سيناء",31.13,33.80),("جنوب سيناء",28.24,33.62)]
-assert len(GOV)==27 and len({g[0] for g in GOV})==27
-WC={0:"صافي",1:"صافي غالباً",2:"غائم جزئياً",3:"غائم",45:"شبورة",48:"شبورة",51:"رذاذ خفيف",53:"رذاذ",55:"رذاذ كثيف",61:"مطر خفيف",63:"مطر",65:"مطر غزير",71:"ثلج خفيف",73:"ثلج",75:"ثلج كثيف",80:"زخات مطر خفيفة",81:"زخات مطر",82:"زخات مطر غزيرة",95:"عواصف رعدية",96:"عواصف رعدية وبرد",99:"عواصف رعدية وبرد"}
-lat=",".join(str(g[1]) for g in GOV); lon=",".join(str(g[2]) for g in GOV)
-gw=get(f"https://api.open-meteo.com/v1/forecast?latitude={lat}&longitude={lon}&daily=temperature_2m_max,temperature_2m_min,weather_code&timezone=Africa/Cairo&forecast_days=1")
-assert isinstance(gw,list) and len(gw)==27
+
 rows=""
 GOVJ=json.dumps([[g[0],g[1],g[2]] for g in GOV],ensure_ascii=False)
-for (nm,_,_),r in zip(GOV,gw):
+for (nm,_,_),r in zip(GOV,gw7 or []):
     d=r["daily"]; c=d["weather_code"][0]
     rows+=f'<tr><td>{nm}</td><td>{d["temperature_2m_max"][0]:.0f}°</td><td>{d["temperature_2m_min"][0]:.0f}°</td><td>{WC.get(c,"غير متاح")}</td></tr>'
 body=f'''<h2>طقس محافظات مصر النهاردة</h2>
 <p>درجات الحرارة العظمى والصغرى وحالة الجو في 27 محافظة، محسوبة لعاصمة كل محافظة.</p>
+{f'<p id="wx-note" class="sub wx-old">{WX_UNAVAILABLE}</p>' if not gw7 else ""}
 <table id="wx-govs" data-coords='{GOVJ}'><tr><th>المحافظة</th><th>العظمى</th><th>الصغرى</th><th>الحالة</th></tr>{rows}</table>
 <p>المصدر: <a href="https://open-meteo.com" rel="noopener">Open-Meteo</a>.</p>'''
 page("egypt-weather.html","طقس محافظات مصر النهاردة","درجات الحرارة العظمى والصغرى وحالة الطقس في كل محافظات مصر السبع والعشرين النهاردة.",body)
@@ -222,8 +259,8 @@ def phrase(name_,a,unit,dec,back=1,when="إمبارح"):
 bk=min(7,len(g21["series"])-1)
 l1="".join([phrase("الذهب عيار 21",g21,"جنيه للجرام",0),phrase("الدولار",u,"جنيه",2),phrase("الفضة عيار 925",A["SILVER925-EGP"],"جنيه للجرام",2)])
 l7="".join([phrase("الذهب عيار 21",g21,"جنيه للجرام",0,bk,"من أسبوع"),phrase("الدولار",u,"جنيه",2,bk,"من أسبوع"),phrase("الفضة عيار 925",A["SILVER925-EGP"],"جنيه للجرام",2,bk,"من أسبوع")])
-rain=w["precipitation_probability_max"]
-wl=f"النهاردة في القاهرة العظمى {w['temperature_2m_max'][0]:.0f}° والصغرى {w['temperature_2m_min'][0]:.0f}°، واحتمال المطر {rain[0]}%. بكرة العظمى {w['temperature_2m_max'][1]:.0f}° والصغرى {w['temperature_2m_min'][1]:.0f}°، واحتمال المطر {rain[1]}%."
+rain=w["precipitation_probability_max"] if w else None
+wl=f"النهاردة في القاهرة العظمى {w['temperature_2m_max'][0]:.0f}° والصغرى {w['temperature_2m_min'][0]:.0f}°، واحتمال المطر {rain[0]}%. بكرة العظمى {w['temperature_2m_max'][1]:.0f}° والصغرى {w['temperature_2m_min'][1]:.0f}°، واحتمال المطر {rain[1]}%." if w else WX_UNAVAILABLE
 body=f'''<h2>ملخص النهاردة: {UPD[:10]}</h2>
 <p class="sub" id="lv-time"></p>
 <p>ملخص بيتكتب أوتوماتيك كل يوم من الأرقام الحقيقية اللي بتتنشر في صفحات الموقع. بنقارن أقل سعر بيع في السوق النهاردة بأسعار إمبارح.</p>
@@ -278,34 +315,34 @@ assert len(SLUG)==27 and len(set(SLUG))==27
 home_govs="".join(f'<li><a href="gov-{slug}.html">{esc(gov[0])}</a></li>' for slug,gov in zip(SLUG,GOV))
 home_body+=f'<section aria-labelledby="home-gov-title"><h2 id="home-gov-title">الأسعار والطقس حسب المحافظة</h2><ul class="gov-links">{home_govs}</ul></section>'
 page("index.html","أسعار النهاردة | الذهب والدولار والطقس والمترو في مصر","أسعار الذهب عيار 21 والدولار في مصر وطقس القاهرة وأسعار تذاكر المترو، بتتحدث كل يوم.",home_body)
-gw7=get(f"https://api.open-meteo.com/v1/forecast?latitude={lat}&longitude={lon}&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max,weather_code&timezone=Africa/Cairo&forecast_days=7")
-assert isinstance(gw7,list) and len(gw7)==27
 GP=[]
 cards=f'''<div class="grid">
 <div class="card"><h2><a href="gold.html">🥇 متوسط محلات الصاغة – عيار 21</a></h2><div class="big" id="lv-gold">{n(gold)} جنيه</div><div class="sub" id="lv-gold-sub">متوسط سعر البيع عند {len(gs)} محلات صاغة، من {n(min(gl))} إلى {n(max(gl))} للجرام. ده متوسط محلات مش السعر الرسمي. السعر العالمي المحسوب {n(g21["global"]["value"])}.</div></div>
 <div class="card"><h2><a href="dollar.html">💵 الدولار</a></h2><div class="big" id="lv-usd">{usd:.2f} جنيه</div><div class="sub" id="lv-usd-sub">سعر البيع في البنك الأهلي المصري. في البنوك من {min(us):.2f} إلى {max(us):.2f}.</div></div></div>'''
-for i,((gname,glat,glon),r) in enumerate(zip(GOV,gw7)):
-    d=r["daily"]; sl=SLUG[i]; fn=f"gov-{sl}.html"; GP.append(fn)
+for i,((gname,glat,glon),r) in enumerate(zip(GOV,gw7 or [{} for _ in GOV])):
+    d=r.get("daily"); sl=SLUG[i]; fn=f"gov-{sl}.html"; GP.append(fn)
     rows=""
-    for j,dd in enumerate(d["time"]):
+    for j,dd in enumerate(d["time"] if d else []):
         dt=datetime.date.fromisoformat(dd); p=d["precipitation_probability_max"][j]; c=d["weather_code"][j]
         rows+=f'<tr><td>{days[dt.weekday()]} {dd}</td><td>{d["temperature_2m_max"][j]:.0f}°</td><td>{d["temperature_2m_min"][j]:.0f}°</td><td>{WC.get(c,"غير متاح")}</td><td>{"-" if p is None else f"{p:.0f}%"}</td></tr>'
     others="، ".join(f'<a href="gov-{SLUG[k]}.html">{GOV[k][0]}</a>' for k in range(27) if k!=i)
-    c0=d["weather_code"][0]
+    c0=d["weather_code"][0] if d else None
+    wx_local=f'العظمى {d["temperature_2m_max"][0]:.0f}° والصغرى {d["temperature_2m_min"][0]:.0f}° مئوية، والجو {WC.get(c0,"غير متاح")}.' if d else WX_UNAVAILABLE
     body=f'''<h2>أسعار الذهب والدولار وطقس {gname} النهاردة</h2>
 <p class="sub" id="lv-time"></p>
 {cards}
 <p>الأسعار دي أسعار السوق المصري من دليلك، ومش مقسّمة حسب المحافظة. اسأل المحل أو البنك في {gname} عن السعر النهائي والمصنعية. التفاصيل: <a href="gold.html">أسعار الذهب</a>، <a href="dollar.html">سعر الدولار</a>، <a href="gold-guide.html">دليل جرام الذهب</a>.</p>
 <h2>طقس {gname} النهاردة</h2>
-<p id="wx-day" data-lat="{glat}" data-lon="{glon}">العظمى {d["temperature_2m_max"][0]:.0f}° والصغرى {d["temperature_2m_min"][0]:.0f}° مئوية، والجو {WC.get(c0,"غير متاح")}.</p>
+<p id="wx-day" data-lat="{glat}" data-lon="{glon}">{wx_local}</p>
 <table id="wx-week" data-shape="w" data-lat="{glat}" data-lon="{glon}"><tr><th>اليوم</th><th>العظمى</th><th>الصغرى</th><th>الحالة</th><th>احتمال المطر</th></tr>{rows}</table>
 <p>الطقس محسوب لعاصمة المحافظة. المصدر: <a href="https://open-meteo.com" rel="noopener">Open-Meteo</a>.</p>
 <h2>محافظات تانية</h2><p>{others}.</p>
 <p>المصدر: <a href="https://getdaleelak.com" rel="noopener">دليلك</a> للأسعار. الأسعار استرشادية وليست نصيحة مالية.</p>'''
     page(fn,f"أسعار الذهب والدولار وطقس {gname} النهاردة",f"سعر الذهب عيار 21 والدولار وطقس {gname} لمدة 7 أيام، بتتحدث أوتوماتيك.",body)
-lis="".join(f'<li><a href="{GP[i]}">{GOV[i][0]}</a>: العظمى {gw7[i]["daily"]["temperature_2m_max"][0]:.0f}° والصغرى {gw7[i]["daily"]["temperature_2m_min"][0]:.0f}°</li>' for i in range(27))
+lis="".join(f'<li><a href="{GP[i]}">{GOV[i][0]}</a>: العظمى {gw7[i]["daily"]["temperature_2m_max"][0]:.0f}° والصغرى {gw7[i]["daily"]["temperature_2m_min"][0]:.0f}°</li>' for i in range(27)) if gw7 else "".join(f'<li><a href="{GP[i]}">{esc(GOV[i][0])}</a></li>' for i in range(27))
 body=f'''<h2>الأسعار والطقس في كل محافظة</h2>
 <p>صفحة لكل محافظة من محافظات مصر السبع والعشرين، فيها أسعار الذهب والدولار الحية وتوقعات الطقس لمدة 7 أيام. أسعار الذهب والدولار هي أسعار السوق المصري من دليلك ومش مقسّمة حسب المحافظة، والطقس محسوب لعاصمة كل محافظة.</p>
+{f"<p>{WX_UNAVAILABLE}</p>" if not gw7 else ""}
 <ul>{lis}</ul>
 <p>شوف كمان: <a href="gold-guide.html">دليل جرام الذهب</a>، <a href="gold.html">أسعار الذهب</a>، <a href="dollar.html">سعر الدولار</a>، <a href="egypt-weather.html">جدول طقس المحافظات</a>.</p>
 <p>المصدر: <a href="https://getdaleelak.com" rel="noopener">دليلك</a> للأسعار و<a href="https://open-meteo.com" rel="noopener">Open-Meteo</a> للطقس.</p>'''
