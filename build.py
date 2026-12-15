@@ -95,12 +95,12 @@ main{max-width:900px;margin:auto;padding:16px}.grid{display:grid;grid-template-c
 table{width:100%;border-collapse:collapse;background:#fff;border-radius:12px;overflow:hidden;margin:10px 0}td,th{padding:10px;border-bottom:1px solid #eee;text-align:right;font-size:14px}
 footer{padding:24px 16px;text-align:center;color:#666;font-size:12px}.yt{display:block;background:#c4302b;color:#fff;text-align:center;padding:12px;border-radius:12px;text-decoration:none;margin-top:16px}
 h2{margin-top:24px}p{margin:8px 0}.gov-links{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:4px 16px;padding-inline-start:24px}.gov-links a{color:#14342b}
-.stat{background:#e8f3ee;color:#14342b;border-radius:10px;padding:8px 12px;font-size:13px;margin:0 0 12px}.stat.old{background:#fff1d6;color:#7a4a00}.stat b{font-weight:700}.ts{display:block;font-size:12px;color:#666;margin:2px 0 6px}.ts.old{color:#a35a00}"""
+.stat{background:#e8f3ee;color:#14342b;border-radius:10px;padding:12px 14px;font-size:16px;font-weight:600;border-inline-start:4px solid #577e70;margin:0 0 16px}.stat.old{background:#fff1d6;color:#623900;border-inline-start-color:#a45600}.stat b{font-weight:700}.ts{display:block;font-size:12px;color:#666;margin:2px 0 6px}.ts.old{color:#a35a00}"""
 NAV=[("index.html","الرئيسية"),("gold.html","الذهب"),("dollar.html","الدولار"),("currencies.html","العملات"),("silver.html","الفضة"),("news.html","ملخص النهاردة"),("weather.html","الطقس"),("egypt-weather.html","طقس المحافظات"),("metro.html","المترو"),("gold-guide.html","دليل الذهب"),("governorates.html","المحافظات")]
 def page(fn,title,desc,body,h1=None):
     nav="".join(f'<a href="{f}">{t}</a>' for f,t in NAV)
     status_class="stat old" if price_old else "stat"
-    warning=" · دي آخر الأسعار المتاحة من المصدر وممكن تكون اتغيرت." if price_old else ""
+    warning=" · تنبيه: دي آخر أسعار متاحة من المصدر وممكن تكون اتغيرت." if price_old else ""
     stat=f'<div class="{status_class}" id="lv-stat" data-gen="{esc(OBS)}" data-stale="{int(price_old)}">آخر تحديث للأسعار: {OBSC} (توقيت القاهرة){warning}</div>' if ('lv-' in body or 'data-live' in body or 'id="calc"' in body) else ""
     out=f'''<!doctype html>
 <html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -109,7 +109,7 @@ def page(fn,title,desc,body,h1=None):
 <header><h1><a href="index.html">{esc(h1 or "أسعار النهاردة")}</a></h1><p>ذهب، دولار، طقس، ومترو القاهرة. بتتحدث كل يوم.</p></header>
 <nav>{nav}</nav><main>{stat}{body}
 <a class="yt" href="{YT}" rel="noopener">شوف الشورتات على يوتيوب</a></main>
-<footer>آخر تحديث: {UPD} (توقيت القاهرة)<br>أسعار الذهب والدولار من <a href="https://getdaleelak.com" rel="noopener">دليلك (getdaleelak.com)</a>، الطقس من <a href="https://open-meteo.com" rel="noopener">Open-Meteo</a>، المترو من <a href="https://www.cairo.gov.eg/ar/governorate-services/transportation-services/metro/metro-tickets/" rel="noopener">محافظة القاهرة</a>. الأسعار استرشادية وليست نصيحة مالية، أكد مع البائع قبل الشراء.<br><b>تابعنا:</b> <a href="{YT}" rel="noopener">قناة نشرة الجيب على يوتيوب</a> · <a href="{AYYAM}" rel="noopener">قناة أيام</a><br><a href="about.html">عن الموقع</a> · <a href="privacy.html">سياسة الخصوصية</a></footer>
+<footer>آخر تحديث: {UPD} (وقت بناء الموقع، توقيت القاهرة)<br>أسعار الذهب والدولار من <a href="https://getdaleelak.com" rel="noopener">دليلك (getdaleelak.com)</a>، الطقس من <a href="https://open-meteo.com" rel="noopener">Open-Meteo</a>، المترو من <a href="https://www.cairo.gov.eg/ar/governorate-services/transportation-services/metro/metro-tickets/" rel="noopener">محافظة القاهرة</a>. الأسعار استرشادية وليست نصيحة مالية، أكد مع البائع قبل الشراء.<br><b>تابعنا:</b> <a href="{YT}" rel="noopener">قناة نشرة الجيب على يوتيوب</a> · <a href="{AYYAM}" rel="noopener">قناة أيام</a><br><a href="about.html">عن الموقع</a> · <a href="privacy.html">سياسة الخصوصية</a></footer>
 <script src="live.js?v={VER}" charset="utf-8" defer></script>
 <script src="wx.js?v={VER}" charset="utf-8" defer></script>
 </body></html>'''
