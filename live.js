@@ -16,6 +16,7 @@ if(document.getElementById('calc')){['calc-g','calc-k'].forEach(function(i){var 
 var AR=function(s){return s};
 var HH=function(d){return d.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit',timeZone:'Africa/Cairo'})};
 var DD=function(d){return d.toLocaleDateString('en-GB',{day:'numeric',month:'numeric',timeZone:'Africa/Cairo'})};
+var OBS={};
 var stat=function(iso,live,bad,src){
  var e=document.getElementById('lv-stat');if(!e)return;
  var d=new Date(iso||e.getAttribute('data-gen'));if(isNaN(d))return;
@@ -27,7 +28,7 @@ var stat=function(iso,live,bad,src){
  e.className='stat'+(old?' old':'');e.innerHTML=tx;
  var sel=['#lv-gold','#lv-usd','[data-live]','#calc','#lv-l1'].join(',');
  var els=document.querySelectorAll(sel);
- for(var k=0;k<els.length;k++){var s=document.createElement('small');s.className='ts'+(old?' old':'');s.textContent=(old?'\u0622\u062e\u0631 \u0633\u0639\u0631 \u0645\u062a\u0627\u062d \u0645\u0646 ':'\u0622\u062e\u0631 \u062a\u062d\u062f\u064a\u062b ')+when;els[k].parentNode.insertBefore(s,els[k].nextSibling)}
+ for(var k=0;k<els.length;k++){var e=els[k],w=when,ai=e.getAttribute('data-asset')||({'lv-gold':'GOLD21K-EGP','lv-usd':'USD-EGP','lv-gold-p':'GOLD21K-EGP','lv-usd-p':'USD-EGP','calc':'GOLD21K-EGP'}[e.id]||null),ds=e.getAttribute('data-src'),per=false;if(ai&&OBS[ai]&&OBS[ai].observedAt&&!old){var od=new Date(OBS[ai].observedAt);if(!isNaN(od)){w=HH(od)+' بتاع '+DD(od);per=true}}else if(ds){w=ds;per=true}var s=document.createElement('small');s.className='ts'+(old?' old':'');s.textContent=(old?'آخر سعر متاح من ':'آخر تحديث')+(per?' للمصدر: ':' ')+w;e.parentNode.insertBefore(s,e.nextSibling)}
 };
 var sd=document.getElementById('lv-stat');if(sd){stat(null,true,sd.getAttribute('data-stale')==='1');sd.insertAdjacentText('beforeend',' · بنراجع آخر أسعار المصدر…');}
 if(!document.querySelector('[data-live],#lv-gold,#lv-usd,#lv-l1,#calc'))return;
@@ -46,7 +47,7 @@ fetch('https://getdaleelak.com/api/v1/feed.json',priceOptions).then(function(r){
  if(Number.isFinite(serverObserved)&&observed<serverObserved)throw new Error('Source returned an older snapshot');
  var jobs=[];
  var set=function(id,html){jobs.push(function(){var e=document.getElementById(id);if(e)e.innerHTML=html})};
- var g=A['GOLD21K-EGP'],u=A['USD-EGP'];
+ OBS=A;var g=A['GOLD21K-EGP'],u=A['USD-EGP'];
  if(document.getElementById('calc')){
   var cc=[['24','GOLD24K-EGP'],['21','GOLD21K-EGP'],['18','GOLD18K-EGP']],tmp=[];
   cc.forEach(function(x){var s=M(A[x[1]],'sell'),b=M(A[x[1]],'buy');if(!ok(s)||!ok(b))throw 0;tmp.push([x[0],s,b])});
