@@ -1,4 +1,4 @@
-import json,urllib.request,datetime,html,time
+import json,urllib.request,datetime,html,time,re
 from zoneinfo import ZoneInfo
 from urllib.error import HTTPError
 from email.utils import parsedate_to_datetime
@@ -81,6 +81,12 @@ UPD=now.strftime("%Y-%m-%d %H:%M")
 VER=now.strftime("%Y%m%d%H%M")
 OBS=min(A["GOLD21K-EGP"]["observedAt"],A["USD-EGP"]["observedAt"])
 OBSC=datetime.datetime.fromisoformat(OBS.replace("Z","+00:00")).astimezone(ZoneInfo("Africa/Cairo")).strftime("%H:%M بتاع %d/%m")
+def cairo_ts(iso):
+    return datetime.datetime.fromisoformat(iso.replace("Z","+00:00")).astimezone(ZoneInfo("Africa/Cairo")).strftime("%H:%M بتاع %d/%m")
+def span(ts):
+    u=sorted(set(t for t in ts if t))
+    return "" if not u else (cairo_ts(u[0]) if len(u)==1 else f"من {cairo_ts(u[0])} إلى {cairo_ts(u[-1])}")
+GOLDC=cairo_ts(A["GOLD21K-EGP"]["observedAt"]); USDC=cairo_ts(A["USD-EGP"]["observedAt"])
 price_age=(now-datetime.datetime.fromisoformat(OBS.replace("Z","+00:00"))).total_seconds()/3600
 price_old=price_age>6 or any(A[k].get("freshness",{}).get("stale") is True for k in ("GOLD21K-EGP","USD-EGP"))
 print(f"Daleelak fetch OK: gold={A['GOLD21K-EGP']['observedAt']} USD={A['USD-EGP']['observedAt']} stale={price_old}",flush=True)
@@ -97,11 +103,15 @@ footer{padding:24px 16px;text-align:center;color:#666;font-size:12px}.yt{display
 h2{margin-top:24px}p{margin:8px 0}.gov-links{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:4px 16px;padding-inline-start:24px}.gov-links a{color:#14342b}
 .stat{background:#e8f3ee;color:#14342b;border-radius:10px;padding:12px 14px;font-size:16px;font-weight:600;border-inline-start:4px solid #577e70;margin:0 0 16px}.stat.old{background:#fff1d6;color:#623900;border-inline-start-color:#a45600}.stat b{font-weight:700}.ts{display:block;font-size:12px;color:#666;margin:2px 0 6px}.ts.old{color:#a35a00}"""
 NAV=[("index.html","الرئيسية"),("gold.html","الذهب"),("dollar.html","الدولار"),("currencies.html","العملات"),("silver.html","الفضة"),("news.html","ملخص النهاردة"),("weather.html","الطقس"),("egypt-weather.html","طقس المحافظات"),("metro.html","المترو"),("gold-guide.html","دليل الذهب"),("governorates.html","المحافظات")]
+WROTE=[]; SKIPPED=[]
+def _norm(x):
+    x=re.sub(r"(آخر تحديث: )\d{4}-\d\d-\d\d \d\d:\d\d( \(وقت بناء الموقع)",r"\1BUILD\2",x)
+    return re.sub(r"\?v=\d+","?v=VER",x)
 def page(fn,title,desc,body,h1=None):
     nav="".join(f'<a href="{f}">{t}</a>' for f,t in NAV)
     status_class="stat old" if price_old else "stat"
     warning=" · تنبيه: دي آخر أسعار متاحة من المصدر وممكن تكون اتغيرت." if price_old else ""
-    stat=f'<div class="{status_class}" id="lv-stat" data-gen="{esc(OBS)}" data-stale="{int(price_old)}">آخر تحديث للأسعار: {OBSC} (توقيت القاهرة){warning}</div>' if ('lv-' in body or 'data-live' in body or 'id="calc"' in body) else ""
+    stat=f'<div class="{status_class}" id="lv-stat" data-gen="{esc(OBS)}" data-stale="{int(price_old)}">آخر تحديث للأسعار: {OBSC} (أقدم سعر في الصفحة، توقيت القاهرة){warning}</div>' if ('lv-' in body or 'data-live' in body or 'id="calc"' in body) else ""
     out=f'''<!doctype html>
 <html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{esc(title)}</title><meta name="description" content="{esc(desc)}"><link rel="canonical" href="{BASE}{fn[:-5] if fn not in ('index.html',) else ''}">
@@ -117,7 +127,13 @@ def page(fn,title,desc,body,h1=None):
     out=_re.sub(r'href="index\.html"','href="/"',out)
     out=_re.sub(r'href="([A-Za-z0-9_-]+)\.html"',r'href="\1"',out)
     out=_re.sub(r'href="([A-Za-z0-9_-]+)\.html#',r'href="\1#',out)
-    open(fn,"w",encoding="utf-8").write(out)
+    try:
+        old=open(fn,encoding="utf-8").read()
+    except OSError:
+        old=None
+    if old is not None and _norm(old)==_norm(out):
+        SKIPPED.append(fn); return
+    open(fn,"w",encoding="utf-8").write(out); WROTE.append(fn)
 # data
 g21=A["GOLD21K-EGP"]; g24=A["GOLD24K-EGP"]; g18=A["GOLD18K-EGP"]; gp=A["GOLDPOUND-EGP"]; u=A["USD-EGP"]
 gs=[s for s in g21["sellers"] if s.get("sell")]; gl=sorted(s["sell"] for s in gs); gold=round(sum(gl)/len(gl))
@@ -129,8 +145,8 @@ wx_card=f"{tmax:.0f}° / {tmin:.0f}°" if w else "غير متاح"
 wx_cairo=f"النهاردة العظمى {tmax:.0f}° والصغرى {tmin:.0f}° مئوية." if w else WX_UNAVAILABLE
 # index
 body=f'''<div class="grid">
-<div class="card"><h2><a href="gold.html">🥇 متوسط محلات الصاغة – عيار 21</a></h2><div class="big" id="lv-gold">{n(gold)} جنيه</div><div class="sub" id="lv-gold-sub">متوسط سعر البيع عند {len(gs)} محلات صاغة، من {n(min(gl))} إلى {n(max(gl))} للجرام. ده متوسط محلات مش السعر الرسمي. السعر العالمي المحسوب {n(g21["global"]["value"])}.</div></div>
-<div class="card"><h2><a href="dollar.html">💵 الدولار</a></h2><div class="big" id="lv-usd">{usd:.2f} جنيه</div><div class="sub" id="lv-usd-sub">سعر البيع في البنك الأهلي المصري. في البنوك من {min(us):.2f} إلى {max(us):.2f}.</div></div>
+<div class="card"><h2><a href="gold.html">🥇 متوسط محلات الصاغة – عيار 21</a></h2><div class="big" id="lv-gold">{n(gold)} جنيه</div><small class="ts" id="src-gold">آخر تحديث للمصدر: {GOLDC}</small><div class="sub" id="lv-gold-sub">متوسط سعر البيع عند {len(gs)} محلات صاغة، من {n(min(gl))} إلى {n(max(gl))} للجرام. ده متوسط محلات مش السعر الرسمي. السعر العالمي المحسوب {n(g21["global"]["value"])}.</div></div>
+<div class="card"><h2><a href="dollar.html">💵 الدولار</a></h2><div class="big" id="lv-usd">{usd:.2f} جنيه</div><small class="ts" id="src-usd">آخر تحديث للمصدر: {USDC}</small><div class="sub" id="lv-usd-sub">سعر البيع في البنك الأهلي المصري. في البنوك من {min(us):.2f} إلى {max(us):.2f}.</div></div>
 <div class="card"><h2><a href="weather.html">⛅ طقس القاهرة</a></h2><div class="big" id="wx-card" data-lat="30.04" data-lon="31.24">{wx_card}</div><div class="sub">العظمى والصغرى النهاردة.</div></div>
 <div class="card"><h2><a href="metro.html">🚇 المترو</a></h2><div class="big">10 إلى 20 جنيه</div><div class="sub">حسب عدد المحطات.</div></div>
 </div>
@@ -142,7 +158,7 @@ home_body=body
 # gold
 def goldtable(a,label):
     rows="".join(f'<tr><td>{esc(name(s))}</td><td>{n(s["buy"],2)}</td><td>{n(s["sell"],2)}</td></tr>' for s in a["sellers"] if s.get("buy") and s.get("sell"))
-    return f'<h2>{label}</h2><div data-live="gt" data-asset="{a["id"]}"><table><tr><th>المحل</th><th>شراء منك</th><th>بيع لك</th></tr>{rows}</table></div>' if rows else ""
+    return f'<h2>{label}</h2><div data-live="gt" data-asset="{a["id"]}" data-src="{cairo_ts(a["observedAt"]) if a.get("observedAt") else ""}"><table><tr><th>المحل</th><th>شراء منك</th><th>بيع لك</th></tr>{rows}</table></div>' if rows else ""
 body=f'''<h2>متوسط سعر الذهب عيار 21 في محلات الصاغة النهاردة</h2>
 <p class="sub" id="lv-time"></p>
 <p id="lv-gold-p">الرقم اللي فوق متوسط سعر البيع في {len(gs)} محلات صاغة، والأرقام اللي بتتنشر في الأخبار سعر مرجعي منفصل، فممكن يختلفوا في الوقت أو في المرجع.</p>
@@ -157,7 +173,7 @@ bmtxt=f'<p>السعر الرسمي المرجعي: شراء {bm["buy"]:.2f}، ب
 body=f'''<h2>سعر الدولار النهاردة في البنوك المصرية</h2>
 <p class="sub" id="lv-time"></p>
 <p id="lv-usd-p">سعر البيع في البنك الأهلي المصري {usd:.2f} جنيه. في البنوك الأخرى من {min(us):.2f} إلى {max(us):.2f} جنيه. السعر العالمي {u["global"]["value"]:.2f} جنيه.</p>{bmtxt}
-<div data-live="ut"><table><tr><th>البنك</th><th>شراء منك</th><th>بيع لك</th></tr>{rows}</table></div>
+<div data-live="ut" data-src="{USDC}"><table><tr><th>البنك</th><th>شراء منك</th><th>بيع لك</th></tr>{rows}</table></div>
 <p>المصدر: <a href="https://getdaleelak.com" rel="noopener">دليلك</a>. الأسعار استرشادية، اسأل البنك قبل أي معاملة.</p>'''
 page("dollar.html","سعر الدولار النهاردة في البنوك المصرية","سعر الدولار مقابل الجنيه المصري النهاردة في البنك الأهلي وباقي البنوك، شراء وبيع.",body)
 # weather
@@ -222,6 +238,7 @@ def pick(a):
     if se and bu: return {"sell":se[len(se)//2],"buy":bu[len(bu)//2],"seller":"متوسط المحلات"}
 CN={"USD":"الدولار الأمريكي","EUR":"اليورو","GBP":"الجنيه الإسترليني","SAR":"الريال السعودي","AED":"الدرهم الإماراتي","KWD":"الدينار الكويتي","CAD":"الدولار الكندي","AUD":"الدولار الأسترالي","QAR":"الريال القطري","OMR":"الريال العماني","BHD":"الدينار البحريني","JOD":"الدينار الأردني","CNY":"اليوان الصيني"}
 CNJ=esc(json.dumps([[k+"-EGP",v] for k,v in CN.items()],ensure_ascii=False),quote=True)
+CURSPAN=span([A[k+"-EGP"]["observedAt"] for k in CN if k+"-EGP" in A])
 crow=""
 for k,v in CN.items():
     a=A.get(k+"-EGP")
@@ -230,7 +247,7 @@ for k,v in CN.items():
     if b: crow+=f'<tr><td>{v}</td><td>{b["buy"]:.2f}</td><td>{b["sell"]:.2f}</td><td>{esc(name(b))}</td></tr>'
 body=f'''<h2>أسعار العملات مقابل الجنيه المصري النهاردة</h2>
 <p>سعر متوسط بين الجهات المدرجة، والجهة مكتوبة جنب كل سعر. "شراء منك" هو اللي بيدفعوه لما تبيع، و"بيع لك" هو اللي بتدفعه لما تشتري. الدولار له <a href="dollar.html">صفحة بتفاصيل كل بنك</a>.</p>
-<div data-live="cur" data-map="{CNJ}"><table><tr><th>العملة</th><th>شراء منك</th><th>بيع لك</th><th>عند</th></tr>{crow}</table></div>
+<div data-live="cur" data-map="{CNJ}" data-src="{CURSPAN}"><table><tr><th>العملة</th><th>شراء منك</th><th>بيع لك</th><th>عند</th></tr>{crow}</table></div>
 <p>المصدر: <a href="https://getdaleelak.com" rel="noopener">دليلك</a>. الأسعار استرشادية، اسأل البنك قبل أي معاملة.</p>'''
 page("currencies.html","أسعار العملات النهاردة في مصر | يورو وريال ودرهم","سعر اليورو والجنيه الإسترليني والريال السعودي والدرهم الإماراتي وباقي العملات مقابل الجنيه المصري النهاردة.",body)
 # silver
@@ -284,7 +301,7 @@ body=f'''<h2>دليل جرام الذهب في مصر</h2>
 <p class="sub" id="lv-time"></p>
 <p>الذهب في مصر بيتباع بالجرام، وسعر الجرام بيختلف حسب العيار. الصفحة دي بتشرح يعني إيه عيار، وإزاي تحسب تكلفة اللي بتشتريه أو بتبيعه، وإيه الفرق بين سعر الشراء والبيع. الأسعار تحت أسعار حية من دليلك.</p>
 <div class="grid">
-<div class="card"><h2>🥇 متوسط محلات الصاغة – عيار 21</h2><div class="big" id="lv-gold">{n(gold)} جنيه</div><div class="sub" id="lv-gold-sub">متوسط سعر البيع عند {len(gs)} محلات صاغة، من {n(min(gl))} إلى {n(max(gl))} للجرام. ده متوسط محلات مش السعر الرسمي. السعر العالمي المحسوب {n(g21["global"]["value"])}.</div></div>
+<div class="card"><h2>🥇 متوسط محلات الصاغة – عيار 21</h2><div class="big" id="lv-gold">{n(gold)} جنيه</div><small class="ts" id="src-gold">آخر تحديث للمصدر: {GOLDC}</small><div class="sub" id="lv-gold-sub">متوسط سعر البيع عند {len(gs)} محلات صاغة، من {n(min(gl))} إلى {n(max(gl))} للجرام. ده متوسط محلات مش السعر الرسمي. السعر العالمي المحسوب {n(g21["global"]["value"])}.</div></div>
 <div class="card"><h2>الجنيه الذهب</h2><div class="big"><span id="lv-pound">{n(pds)}</span> جنيه</div><div class="sub">سعر البيع للقطعة (وسيط المحلات).</div></div>
 </div>
 <h2>يعني إيه عيار؟</h2>
@@ -317,8 +334,8 @@ home_body+=f'<section aria-labelledby="home-gov-title"><h2 id="home-gov-title">�
 page("index.html","أسعار النهاردة | الذهب والدولار والطقس والمترو في مصر","أسعار الذهب عيار 21 والدولار في مصر وطقس القاهرة وأسعار تذاكر المترو، بتتحدث كل يوم.",home_body)
 GP=[]
 cards=f'''<div class="grid">
-<div class="card"><h2><a href="gold.html">🥇 متوسط محلات الصاغة – عيار 21</a></h2><div class="big" id="lv-gold">{n(gold)} جنيه</div><div class="sub" id="lv-gold-sub">متوسط سعر البيع عند {len(gs)} محلات صاغة، من {n(min(gl))} إلى {n(max(gl))} للجرام. ده متوسط محلات مش السعر الرسمي. السعر العالمي المحسوب {n(g21["global"]["value"])}.</div></div>
-<div class="card"><h2><a href="dollar.html">💵 الدولار</a></h2><div class="big" id="lv-usd">{usd:.2f} جنيه</div><div class="sub" id="lv-usd-sub">سعر البيع في البنك الأهلي المصري. في البنوك من {min(us):.2f} إلى {max(us):.2f}.</div></div></div>'''
+<div class="card"><h2><a href="gold.html">🥇 متوسط محلات الصاغة – عيار 21</a></h2><div class="big" id="lv-gold">{n(gold)} جنيه</div><small class="ts" id="src-gold">آخر تحديث للمصدر: {GOLDC}</small><div class="sub" id="lv-gold-sub">متوسط سعر البيع عند {len(gs)} محلات صاغة، من {n(min(gl))} إلى {n(max(gl))} للجرام. ده متوسط محلات مش السعر الرسمي. السعر العالمي المحسوب {n(g21["global"]["value"])}.</div></div>
+<div class="card"><h2><a href="dollar.html">💵 الدولار</a></h2><div class="big" id="lv-usd">{usd:.2f} جنيه</div><small class="ts" id="src-usd">آخر تحديث للمصدر: {USDC}</small><div class="sub" id="lv-usd-sub">سعر البيع في البنك الأهلي المصري. في البنوك من {min(us):.2f} إلى {max(us):.2f}.</div></div></div>'''
 for i,((gname,glat,glon),r) in enumerate(zip(GOV,gw7 or [{} for _ in GOV])):
     d=r.get("daily"); sl=SLUG[i]; fn=f"gov-{sl}.html"; GP.append(fn)
     rows=""
@@ -376,4 +393,6 @@ for _u in _root:
       f'<script>location.replace("{_tgt}")</script></body></html>')
 print("docs stubs", len(os.listdir("docs")))
 
+print(f"pages written={len(WROTE)} skipped={len(SKIPPED)}",flush=True)
+print("no content change" if not WROTE else "content changed",flush=True)
 print("ok",gold,usd,tmax)
