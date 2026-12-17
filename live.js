@@ -22,13 +22,13 @@ var stat=function(iso,live,bad,src){
  var d=new Date(iso||e.getAttribute('data-gen'));if(isNaN(d))return;
  var age=(Date.now()-d.getTime())/36e5,old=bad||age>6||!live;
  var when=HH(d)+' \u0628\u062a\u0627\u0639 '+DD(d);
- var ts=document.querySelectorAll('.ts');for(var i=0;i<ts.length;i++)ts[i].parentNode.removeChild(ts[i]);
- var lab='\u0622\u062e\u0631 \u062a\u062d\u062f\u064a\u062b \u0644\u0644\u0623\u0633\u0639\u0627\u0631: '+when+' (\u062a\u0648\u0642\u064a\u062a \u0627\u0644\u0642\u0627\u0647\u0631\u0629)'+(src==='browser'?' \u00b7 \u0645\u0646 \u0627\u0644\u0645\u062a\u0635\u0641\u062d':' \u00b7 \u0645\u0646 \u0627\u0644\u0633\u064a\u0631\u0641\u0631');
+ var ts=document.querySelectorAll('.ts[data-live-ts]');for(var i=0;i<ts.length;i++)ts[i].parentNode.removeChild(ts[i]);
+ var lab='آخر تحديث للأسعار: '+when+' (أقدم سعر في الصفحة، توقيت القاهرة)'+(src==='browser'?' · من المتصفح':' · من السيرفر');
  var tx=old?'<b>\u0622\u062e\u0631 \u0633\u0639\u0631 \u0645\u062a\u0627\u062d</b>: '+lab+(live?'. \u0627\u0644\u0628\u064a\u0627\u0646\u0627\u062a \u0642\u062f\u064a\u0645\u0629 \u0646\u0633\u0628\u064a\u0627\u064b \u0648\u0645\u0645\u0643\u0646 \u062a\u0643\u0648\u0646 \u0627\u062a\u063a\u064a\u0631\u062a.':'. \u0645\u0642\u062f\u0631\u0634 \u0623\u062c\u064a\u0628 \u0627\u0644\u062a\u062d\u062f\u064a\u062b \u0627\u0644\u062d\u064a \u062f\u0644\u0648\u0642\u062a\u064a.'):lab;
  e.className='stat'+(old?' old':'');e.innerHTML=tx;
  var sel=['#lv-gold','#lv-usd','[data-live]','#calc','#lv-l1'].join(',');
  var els=document.querySelectorAll(sel);
- for(var k=0;k<els.length;k++){var e=els[k],w=when,ai=e.getAttribute('data-asset')||({'lv-gold':'GOLD21K-EGP','lv-usd':'USD-EGP','lv-gold-p':'GOLD21K-EGP','lv-usd-p':'USD-EGP','calc':'GOLD21K-EGP'}[e.id]||null),ds=e.getAttribute('data-src'),per=false;if(ai&&OBS[ai]&&OBS[ai].observedAt&&!old){var od=new Date(OBS[ai].observedAt);if(!isNaN(od)){w=HH(od)+' بتاع '+DD(od);per=true}}else if(ds){w=ds;per=true}var s=document.createElement('small');s.className='ts'+(old?' old':'');s.textContent=(old?'آخر سعر متاح من ':'آخر تحديث')+(per?' للمصدر: ':' ')+w;e.parentNode.insertBefore(s,e.nextSibling)}
+ for(var k=0;k<els.length;k++){var e=els[k];var ai=e.getAttribute('data-asset')||({'lv-gold':'GOLD21K-EGP','lv-usd':'USD-EGP','lv-gold-p':'GOLD21K-EGP','lv-usd-p':'USD-EGP','calc':'GOLD21K-EGP'}[e.id]||null);var w=null,per=false;if(ai&&OBS[ai]&&OBS[ai].observedAt&&!old){var od=new Date(OBS[ai].observedAt);if(!isNaN(od)){w=HH(od)+' بتاع '+DD(od);per=true}}if(!per&&e.getAttribute('data-src')){w=e.getAttribute('data-src');per=true}var nx=e.nextElementSibling,ex=(nx&&nx.tagName==='SMALL'&&/(^|\s)ts(\s|$)/.test(nx.className))?nx:null;if(!per&&ex)continue;if(!per)w=when;var txt=(old?'آخر سعر متاح من ':'آخر تحديث')+(per?' للمصدر: ':' ')+w;if(ex){ex.textContent=txt;ex.className='ts'+(old?' old':'');ex.setAttribute('data-live-ts','1')}else{var s=document.createElement('small');s.className='ts'+(old?' old':'');s.setAttribute('data-live-ts','1');s.textContent=txt;e.parentNode.insertBefore(s,e.nextSibling)}}
 };
 var sd=document.getElementById('lv-stat');if(sd){stat(null,true,sd.getAttribute('data-stale')==='1');sd.insertAdjacentText('beforeend',' · بنراجع آخر أسعار المصدر…');}
 if(!document.querySelector('[data-live],#lv-gold,#lv-usd,#lv-l1,#calc'))return;
