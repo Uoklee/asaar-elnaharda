@@ -154,6 +154,18 @@ body=f'''<div class="grid">
 if VIDEOS:
     items="".join(f'<li><a href="https://www.youtube.com/watch?v={v}" rel="noopener">{esc(t)}</a> <span class="sub">{d}</span></li>' for v,t,d in VIDEOS)
     body+=f'<h2>آخر الفيديوهات من القناة</h2><ul class="vids">{items}</ul><p class="sub"><a href="{YT}" rel="noopener">كل الفيديوهات على قناة نشرة الجيب</a> · <a href="{AYYAM}" rel="noopener">فيديوهات كوميدية على أيام</a></p>'
+else:
+    # A failed feed fetch must never delete a working section: reuse the last published block.
+    try:
+        _prev=open("index.html",encoding="utf-8").read()
+    except OSError:
+        _prev=""
+    _m=re.search(r'<h2>آخر الفيديوهات من القناة</h2>.*?</p>',_prev,re.S)
+    if _m:
+        body+=_m.group(0)
+        print("::warning::YouTube feed unavailable; keeping the last published videos block",flush=True)
+    else:
+        print("::warning::YouTube feed unavailable and no previous videos block to keep",flush=True)
 home_body=body
 # gold
 def goldtable(a,label):
