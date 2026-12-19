@@ -422,7 +422,10 @@ EXTRA=["gold-guide.html","governorates.html"]+GP
 LM=now.strftime("%Y-%m-%d")
 urls="".join(f"<url><loc>{BASE}{'' if f=='index.html' else f[:-5]}</loc><lastmod>{LM}</lastmod></url>" for f in ["index.html","gold.html","dollar.html","currencies.html","silver.html","news.html","weather.html","egypt-weather.html","metro.html","about.html","privacy.html"]+NEWPAGES+EXTRA)
 open("sitemap.xml","w").write(f'<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">{urls}</urlset>')
-open("robots.txt","w").write(f"User-agent: *\nAllow: /\nSitemap: {BASE}sitemap.xml\n")
+CORE=["index.html","gold.html","dollar.html","gold-21.html","weather.html","metro.html","gold-guide.html","governorates.html"]
+core="".join(f"<url><loc>{BASE}{'' if f=='index.html' else f[:-5]}</loc><lastmod>{LM}</lastmod></url>" for f in CORE)
+open("sitemap-core.xml","w").write(f'<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">{core}</urlset>')
+open("robots.txt","w").write(f"User-agent: *\nAllow: /\nSitemap: {BASE}sitemap.xml\nSitemap: {BASE}sitemap-core.xml\n")
 
 open("_headers","w").write("""/*
   Cache-Control: public, max-age=0, must-revalidate
