@@ -276,6 +276,48 @@ body=f'''<h2>سعر الفضة النهاردة في مصر</h2>
 <div data-live="sv" data-map="{SVJ}"><table><tr><th>العيار</th><th>شراء منك</th><th>بيع لك</th><th>عند</th></tr>{srow}</table></div>
 <p>المصدر: <a href="https://getdaleelak.com" rel="noopener">دليلك</a>. الأسعار استرشادية، اتأكد من المحل قبل الشراء أو البيع.</p>'''
 page("silver.html","سعر الفضة النهاردة في مصر عيار 925 و999","سعر جرام الفضة في مصر النهاردة لعيار 999 و925 و900 و800 وجنيه الفضة.",body)
+# karat and coin pages: one page per karat, each with its own numbers
+KARAT_PAGES=[
+ ("gold-21.html",g21,"عيار 21","سعر الذهب عيار 21 النهاردة في مصر | جرام الذهب","سعر جرام الذهب عيار 21 النهاردة في محلات الصاغة المصرية، شراء وبيع، محدث من دليلك.","عيار 21 هو الأكثر تداول في مصر، وده اللي بيتقال عليه \"الذهب\" في السوق العادي."),
+ ("gold-24.html",g24,"عيار 24","سعر الذهب عيار 24 النهاردة في مصر | جرام الذهب","سعر جرام الذهب عيار 24 النهاردة في محلات الصاغة المصرية، شراء وبيع، محدث من دليلك.","عيار 24 هو الذهب الخالص تقريباً، ونادر اللي يتلبس، أكتر استخدامه للاستثمار والسبائك."),
+ ("gold-18.html",g18,"عيار 18","سعر الذهب عيار 18 النهاردة في مصر | جرام الذهب","سعر جرام الذهب عيار 18 النهاردة في محلات الصاغة المصرية، شراء وبيع، محدث من دليلك.","عيار 18 فيه 75% ذهب، وبيتستخدم كتير في المشغولات اللي بتلبس كل يوم."),
+ ("gold-pound.html",gp,"الجنيه الذهب","سعر الجنيه الذهب النهاردة في مصر | 8 جرام عيار 21","سعر الجنيه الذهب النهاردة في مصر عند محلات الصاغة، شراء وبيع، محدث من دليلك.","الجنيه الذهب وزنه 8 جرام عيار 21، وسعره بيتحرك مع سعر الجرام."),
+]
+def avg(a):
+    _l=[s2["sell"] for s2 in a["sellers"] if s2.get("sell")]
+    return round(sum(_l)/len(_l)) if _l else 0
+g24a=avg(g24); g21a=avg(g21); g18a=avg(g18)
+for fn,a,label,title,desc,note in KARAT_PAGES:
+    av=avg(a)
+    body=f'''<h2>سعر جرام الذهب {label} النهاردة في محلات الصاغة</h2>
+<p class="sub" id="lv-time"></p>
+<p>{note}</p>
+<p>متوسط سعر البيع النهاردة {n(av)} جنيه للجرام، عند {len([s2 for s2 in a["sellers"] if s2.get("sell")])} محلات مدرجة. "بيع لك" هو اللي بتدفعه لما تشتري، و"شراء منك" هو اللي المحل بيدفعه لما تبيع له.</p>
+{goldtable(a, f"{label} (جنيه للجرام)")}
+<h2>مقارنة العيارات النهاردة</h2>
+<table><tr><th>العيار</th><th>متوسط سعر البيع (جنيه للجرام)</th><th>التفاصيل</th></tr>
+<tr><td>عيار 24</td><td>{n(g24a)}</td><td><a href="gold-24.html">سعر عيار 24</a></td></tr>
+<tr><td>عيار 21</td><td>{n(g21a)}</td><td><a href="gold-21.html">سعر عيار 21</a></td></tr>
+<tr><td>عيار 18</td><td>{n(g18a)}</td><td><a href="gold-18.html">سعر عيار 18</a></td></tr>
+<tr><td>الجنيه الذهب</td><td>{n(avg(gp))}</td><td><a href="gold-pound.html">سعر الجنيه الذهب</a></td></tr>
+</table>
+<p>الأسعار دي متوسط محلات صاغة مش السعر الرسمي، والمصنعية بتتضاف فوقها. شوف <a href="gold.html">صفحة الذهب الرئيسية</a> و<a href="gold-guide.html">دليل جرام الذهب</a>.</p>
+<p>المصدر: <a href="https://getdaleelak.com" rel="noopener">دليلك</a>. الأسعار استرشادية، اتأكد من المحل قبل الشراء أو البيع.</p>'''
+    page(fn,title,desc,body)
+# silver karat pages
+for fn,k,label in [("silver-925.html","SILVER925-EGP","عيار 925"),("silver-999.html","SILVER999-EGP","عيار 999")]:
+    a=A.get(k)
+    if not a: continue
+    b=pick(a)
+    if not b: continue
+    body=f'''<h2>سعر جرام الفضة {label} النهاردة في مصر</h2>
+<p class="sub" id="lv-time"></p>
+<p>سعر البيع النهاردة {b["sell"]:.2f} جنيه للجرام، والشراء {b["buy"]:.2f} جنيه، عند {esc(name(b))}.</p>
+<table><tr><th>العيار</th><th>شراء منك</th><th>بيع لك</th></tr>{srow}</table>
+<p>شوف كمان <a href="silver.html">كل أسعار الفضة</a> و<a href="gold.html">أسعار الذهب</a>.</p>
+<p>المصدر: <a href="https://getdaleelak.com" rel="noopener">دليلك</a>. الأسعار استرشادية.</p>'''
+    page(fn,f"سعر الفضة {label} النهاردة في مصر",f"سعر جرام الفضة {label} النهاردة في مصر، شراء وبيع، محدث من دليلك.",body)
+NEWPAGES=["gold-21.html","gold-24.html","gold-18.html","gold-pound.html","silver-925.html","silver-999.html"]
 # daily summary
 def mv(a,key="sellLo",back=1):
     sr=a["series"]; t=sr[-1][key]; p=sr[-1-back][key]; d=t-p; pc=d/p*100 if p else 0
@@ -378,7 +420,7 @@ body=f'''<h2>الأسعار والطقس في كل محافظة</h2>
 page("governorates.html","أسعار الذهب والدولار وطقس كل محافظات مصر","صفحة لكل محافظة مصرية فيها سعر الذهب والدولار وتوقعات الطقس لمدة 7 أيام.",body)
 EXTRA=["gold-guide.html","governorates.html"]+GP
 LM=now.strftime("%Y-%m-%d")
-urls="".join(f"<url><loc>{BASE}{'' if f=='index.html' else f[:-5]}</loc><lastmod>{LM}</lastmod></url>" for f in ["index.html","gold.html","dollar.html","currencies.html","silver.html","news.html","weather.html","egypt-weather.html","metro.html","about.html","privacy.html"]+EXTRA)
+urls="".join(f"<url><loc>{BASE}{'' if f=='index.html' else f[:-5]}</loc><lastmod>{LM}</lastmod></url>" for f in ["index.html","gold.html","dollar.html","currencies.html","silver.html","news.html","weather.html","egypt-weather.html","metro.html","about.html","privacy.html"]+NEWPAGES+EXTRA)
 open("sitemap.xml","w").write(f'<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">{urls}</urlset>')
 open("robots.txt","w").write(f"User-agent: *\nAllow: /\nSitemap: {BASE}sitemap.xml\n")
 
