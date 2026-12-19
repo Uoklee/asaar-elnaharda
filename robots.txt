@@ -1,3 +1,4 @@
 User-agent: *
 Allow: /
 Sitemap: https://asaar-elnaharda.pages.dev/sitemap.xml
+Sitemap: https://asaar-elnaharda.pages.dev/sitemap-core.xml
