@@ -108,11 +108,12 @@ footer{padding:24px 16px;text-align:center;color:#666;font-size:12px}.yt{display
 h2{margin-top:24px}p{margin:8px 0}.gov-links{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:4px 16px;padding-inline-start:24px}.gov-links a{color:#14342b}
 .stat{background:#e8f3ee;color:#14342b;border-radius:10px;padding:12px 14px;font-size:16px;font-weight:600;border-inline-start:4px solid #577e70;margin:0 0 16px}.stat.old{background:#fff1d6;color:#623900;border-inline-start-color:#a45600}.stat b{font-weight:700}.ts{display:block;font-size:12px;color:#666;margin:2px 0 6px}.ts.old{color:#a35a00}"""
 NAV=[("index.html","الرئيسية"),("gold.html","الذهب"),("dollar.html","الدولار"),("currencies.html","العملات"),("silver.html","الفضة"),("news.html","ملخص النهاردة"),("weather.html","الطقس"),("egypt-weather.html","طقس المحافظات"),("metro.html","المترو"),("gold-guide.html","دليل الذهب"),("governorates.html","المحافظات")]
-WROTE=[]; SKIPPED=[]
+WROTE=[]; SKIPPED=[]; PAGES=[]
 def _norm(x):
     x=re.sub(r"(آخر تحديث: )\d{4}-\d\d-\d\d \d\d:\d\d( \(وقت بناء الموقع)",r"\1BUILD\2",x)
     return re.sub(r"\?v=\d+","?v=VER",x)
 def page(fn,title,desc,body,h1=None):
+    PAGES.append((fn,title))
     nav="".join(f'<a href="{f}">{t}</a>' for f,t in NAV)
     status_class="stat old" if price_old else "stat"
     warning=" · تنبيه: دي آخر أسعار متاحة من المصدر وممكن تكون اتغيرت." if price_old else ""
@@ -124,7 +125,7 @@ def page(fn,title,desc,body,h1=None):
 <header><h1><a href="index.html">{esc(h1 or "أسعار النهاردة")}</a></h1><p>الذهب، الدولار، الطقس، ومترو القاهرة. بتتحدث كل يوم.</p></header>
 <nav>{nav}</nav><main>{stat}{body}
 <a class="yt" href="{YT}" rel="noopener">شوف الشورتات على يوتيوب</a></main>
-<footer>آخر تحديث: {UPD} (وقت بناء الموقع، توقيت القاهرة)<br>أسعار الذهب والدولار من <a href="https://getdaleelak.com" rel="noopener">دليلك (getdaleelak.com)</a>، الطقس من <a href="https://open-meteo.com" rel="noopener">Open-Meteo</a>، المترو من <a href="https://www.cairo.gov.eg/ar/governorate-services/transportation-services/metro/metro-tickets/" rel="noopener">محافظة القاهرة</a>. الأسعار استرشادية وليست نصيحة مالية، اتأكد من البائع قبل الشراء.<br><b>تابعنا:</b> <a href="{YT}" rel="noopener">قناة نشرة الجيب على يوتيوب</a> · <a href="{AYYAM}" rel="noopener">قناة أيام</a><br><a href="about.html">عن الموقع</a> · <a href="privacy.html">سياسة الخصوصية</a></footer>
+<footer>آخر تحديث: {UPD} (وقت بناء الموقع، توقيت القاهرة)<br>أسعار الذهب والدولار من <a href="https://getdaleelak.com" rel="noopener">دليلك (getdaleelak.com)</a>، الطقس من <a href="https://open-meteo.com" rel="noopener">Open-Meteo</a>، المترو من <a href="https://www.cairo.gov.eg/ar/governorate-services/transportation-services/metro/metro-tickets/" rel="noopener">محافظة القاهرة</a>. الأسعار استرشادية وليست نصيحة مالية، اتأكد من البائع قبل الشراء.<br><b>تابعنا:</b> <a href="{YT}" rel="noopener">قناة نشرة الجيب على يوتيوب</a> · <a href="{AYYAM}" rel="noopener">قناة أيام</a><br><a href="about.html">عن الموقع</a> · <a href="privacy.html">سياسة الخصوصية</a> · <a href="all.html">كل الصفحات</a></footer>
 <script src="live.js?v={VER}" charset="utf-8" defer></script>
 <script src="wx.js?v={VER}" charset="utf-8" defer></script>
 </body></html>'''
@@ -432,9 +433,27 @@ body=f'''<h2>الأسعار والطقس في كل محافظة</h2>
 <p>شوف كمان: <a href="gold-guide.html">دليل جرام الذهب</a>، <a href="gold.html">أسعار الذهب</a>، <a href="dollar.html">سعر الدولار</a>، <a href="egypt-weather.html">جدول طقس المحافظات</a>.</p>
 <p>المصدر: <a href="https://getdaleelak.com" rel="noopener">دليلك</a> للأسعار و<a href="https://open-meteo.com" rel="noopener">Open-Meteo</a> للطقس.</p>'''
 page("governorates.html","أسعار الذهب والدولار وطقس كل محافظات مصر","صفحة لكل محافظة مصرية فيها سعر الذهب والدولار وتوقعات الطقس لمدة 7 أيام.",body)
+# --- all.html: a plain list of every page, linked from every footer, so discovery never depends on the sitemap
+_TITLES=dict(PAGES); _seen=set()
+def _li(f):
+    if f in _seen or f=="all.html": return ""
+    _seen.add(f); return f'<li><a href="{f}">{esc(_TITLES.get(f,f))}</a></li>'
+_SECS=[]
+for _name,_fs in [("الأسعار","index.html gold.html dollar.html currencies.html silver.html news.html weather.html egypt-weather.html metro.html".split()),
+                  ("أدلة","gold-guide.html governorates.html".split())]:
+    _l="".join(_li(f) for f in _fs)
+    if _l: _SECS.append(f"<h2>{_name}</h2><ul>{_l}</ul>")
+_l="".join(_li(f) for f in GP)
+if _l: _SECS.append(f"<h2>المحافظات</h2><ul>{_l}</ul>")
+_l="".join(_li(f) for f in [x for x,_ in PAGES])
+if _l: _SECS.append(f"<h2>صفحات تانية</h2><ul>{_l}</ul>")
+_NP=len(_seen)+1
+page("all.html","كل صفحات أسعار النهاردة","فهرس كل صفحات الموقع: أسعار الذهب والدولار والفضة والعملات والطقس والمترو وصفحات المحافظات.",
+     f"<h2>كل صفحات الموقع</h2><p>{_NP} صفحة، كلها بتتحدث أوتوماتيك.</p>"+"".join(_SECS)+'<p><a href="index.html">ارجع للرئيسية</a></p>')
 EXTRA=["gold-guide.html","governorates.html"]+GP
 LM=now.strftime("%Y-%m-%d")
-urls="".join(f"<url><loc>{BASE}{'' if f=='index.html' else f[:-5]}</loc><lastmod>{LM}</lastmod></url>" for f in ["index.html","gold.html","dollar.html","currencies.html","silver.html","news.html","weather.html","egypt-weather.html","metro.html","about.html","privacy.html"]+NEWPAGES+EXTRA)
+_ALLP=["index.html","gold.html","dollar.html","currencies.html","silver.html","news.html","weather.html","egypt-weather.html","metro.html","about.html","privacy.html","all.html"]+NEWPAGES+EXTRA
+urls="".join(f"<url><loc>{BASE}{'' if f=='index.html' else f[:-5]}</loc><lastmod>{LM}</lastmod></url>" for f in _ALLP)
 # guard: home and the price pages must carry the same source batch stamp from this same run
 _ih=open("index.html",encoding="utf-8").read(); _gh=open("gold.html",encoding="utf-8").read(); _dh=open("dollar.html",encoding="utf-8").read()
 if not (GOLDC in _ih and GOLDC in _gh):
@@ -448,6 +467,18 @@ CORE=["index.html","gold.html","dollar.html","gold-21.html","weather.html","metr
 core="".join(f"<url><loc>{BASE}{'' if f=='index.html' else f[:-5]}</loc><lastmod>{LM}</lastmod></url>" for f in CORE)
 open("sitemap-core.xml","w").write(f'<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">{core}</urlset>')
 open("robots.txt","w").write(f"User-agent: *\nAllow: /\nSitemap: {BASE}sitemap.xml\nSitemap: {BASE}sitemap-core.xml\n")
+# --- IndexNow: ping Bing (and Yandex) with every URL on every build. Free, no account, no quota.
+IK="9f3c2a71b45d8e06c1f7a2d93b6e4c58"
+open(IK+".txt","w").write(IK)
+try:
+    import json as _json, urllib.request as _ur
+    _pl=[BASE+("" if f=="index.html" else f[:-5]) for f in _ALLP]
+    _rq=_ur.Request("https://api.indexnow.org/indexnow",
+        data=_json.dumps({"host":"asaar-elnaharda.pages.dev","key":IK,"keyLocation":f"{BASE}{IK}.txt","urlList":_pl}).encode(),
+        headers={"Content-Type":"application/json; charset=utf-8"})
+    with _ur.urlopen(_rq,timeout=15) as _rs: print("indexnow",_rs.status,len(_pl),flush=True)
+except Exception as _e: print("indexnow failed",_e,flush=True)
+
 
 open("_headers","w").write("""/*
   Cache-Control: public, max-age=0, must-revalidate
