@@ -289,17 +289,21 @@ def avg(a):
 g24a=avg(g24); g21a=avg(g21); g18a=avg(g18)
 for fn,a,label,title,desc,note in KARAT_PAGES:
     av=avg(a)
-    body=f'''<h2>سعر جرام الذهب {label} النهاردة في محلات الصاغة</h2>
+    piece=(label=="الجنيه الذهب")
+    head="سعر الجنيه الذهب النهاردة في محلات الصاغة" if piece else f"سعر جرام الذهب {label} النهاردة في محلات الصاغة"
+    unit="للقطعة" if piece else "للجرام"
+    tbl=f"{label} (جنيه للقطعة)" if piece else f"{label} (جنيه للجرام)"
+    body=f'''<h2>{head}</h2>
 <p class="sub" id="lv-time"></p>
 <p>{note}</p>
-<p>متوسط سعر البيع النهاردة {n(av)} جنيه للجرام، عند {len([s2 for s2 in a["sellers"] if s2.get("sell")])} محلات مدرجة. "بيع لك" هو اللي بتدفعه لما تشتري، و"شراء منك" هو اللي المحل بيدفعه لما تبيع له.</p>
-{goldtable(a, f"{label} (جنيه للجرام)")}
+<p>متوسط سعر البيع النهاردة {n(av)} جنيه {unit}، عند {len([s2 for s2 in a["sellers"] if s2.get("sell")])} محلات مدرجة. "بيع لك" هو اللي بتدفعه لما تشتري، و"شراء منك" هو اللي المحل بيدفعه لما تبيع له.</p>
+{goldtable(a, tbl)}
 <h2>مقارنة العيارات النهاردة</h2>
-<table><tr><th>العيار</th><th>متوسط سعر البيع (جنيه للجرام)</th><th>التفاصيل</th></tr>
-<tr><td>عيار 24</td><td>{n(g24a)}</td><td><a href="gold-24.html">سعر عيار 24</a></td></tr>
-<tr><td>عيار 21</td><td>{n(g21a)}</td><td><a href="gold-21.html">سعر عيار 21</a></td></tr>
-<tr><td>عيار 18</td><td>{n(g18a)}</td><td><a href="gold-18.html">سعر عيار 18</a></td></tr>
-<tr><td>الجنيه الذهب</td><td>{n(avg(gp))}</td><td><a href="gold-pound.html">سعر الجنيه الذهب</a></td></tr>
+<table><tr><th>العيار</th><th>متوسط سعر البيع</th><th>التفاصيل</th></tr>
+<tr><td>عيار 24</td><td>{n(g24a)} جنيه للجرام</td><td><a href="gold-24.html">سعر عيار 24</a></td></tr>
+<tr><td>عيار 21</td><td>{n(g21a)} جنيه للجرام</td><td><a href="gold-21.html">سعر عيار 21</a></td></tr>
+<tr><td>عيار 18</td><td>{n(g18a)} جنيه للجرام</td><td><a href="gold-18.html">سعر عيار 18</a></td></tr>
+<tr><td>الجنيه الذهب</td><td>{n(avg(gp))} جنيه للقطعة</td><td><a href="gold-pound.html">سعر الجنيه الذهب</a></td></tr>
 </table>
 <p>الأسعار دي متوسط محلات صاغة مش السعر الرسمي، والمصنعية بتتضاف فوقها. شوف <a href="gold.html">صفحة الذهب الرئيسية</a> و<a href="gold-guide.html">دليل جرام الذهب</a>.</p>
 <p>المصدر: <a href="https://getdaleelak.com" rel="noopener">دليلك</a>. الأسعار استرشادية، اتأكد من المحل قبل الشراء أو البيع.</p>'''
