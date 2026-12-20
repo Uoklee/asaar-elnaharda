@@ -467,8 +467,30 @@ CORE=["index.html","gold.html","dollar.html","gold-21.html","weather.html","metr
 core="".join(f"<url><loc>{BASE}{'' if f=='index.html' else f[:-5]}</loc><lastmod>{LM}</lastmod></url>" for f in CORE)
 open("sitemap-core.xml","w").write(f'<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">{core}</urlset>')
 open("robots.txt","w").write(f"User-agent: *\nAllow: /\nSitemap: {BASE}sitemap.xml\nSitemap: {BASE}sitemap-core.xml\n")
+# --- 404: صفحة مش موجودة، بترجع 404 حقيقي بدل نسخة من الرئيسية
+_404 = """<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>الصفحة مش موجودة | أسعار النهاردة</title><meta name="robots" content="noindex,follow">
+<link rel="icon" href="/favicon.ico"></head>
+<body style="margin:0;font-family:system-ui,-apple-system,'Segoe UI',Tahoma,sans-serif;background:#f7f5ef;color:#1d1d1b;line-height:1.7">
+<header style="background:#0f3d2e;color:#fff;padding:18px 16px"><div style="max-width:900px;margin:0 auto"><a href="/" style="color:#fff;text-decoration:none;font-size:22px;font-weight:700">أسعار النهاردة</a></div></header>
+<main style="max-width:900px;margin:0 auto;padding:40px 16px">
+<h1 style="font-size:28px;margin:0 0 12px">الصفحة مش موجودة</h1>
+<p style="font-size:17px;margin:0 0 24px">الرابط اللي فتحته مش موجود على الموقع. يمكن الرابط قديم أو فيه غلطة إملائية.</p>
+<h2 style="font-size:19px;margin:0 0 10px">الصفحات اللي بتتحدث كل يوم</h2>
+<ul style="font-size:17px;margin:0 0 24px;padding-inline-start:22px">
+<li><a href="/">الرئيسية</a></li>
+<li><a href="/gold">أسعار الذهب النهاردة</a></li>
+<li><a href="/dollar">سعر الدولار في البنوك</a></li>
+<li><a href="/weather">الطقس</a></li>
+<li><a href="/metro">مترو القاهرة</a></li>
+<li><a href="/all">كل صفحات الموقع</a></li>
+</ul>
+<p style="font-size:15px;color:#5b5b56">لو الرابط وصلك من حد، ارجع للرئيسية أو ابعتلنا الرابط الغلط.</p>
+</main></body></html>"""
+open("404.html","w",encoding="utf-8").write(_404)
+
 # --- IndexNow: ping Bing (and Yandex) with every URL on every build. Free, no account, no quota.
-IK="9f3c2a71b45d8e06c1f7a2d93b6e4c58"
+IK="3a7f19c4e0b28d56fa1c4b70e9d382af"
 open(IK+".txt","w").write(IK)
 try:
     import json as _json, urllib.request as _ur
