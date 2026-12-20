@@ -435,6 +435,14 @@ page("governorates.html","أسعار الذهب والدولار وطقس كل �
 EXTRA=["gold-guide.html","governorates.html"]+GP
 LM=now.strftime("%Y-%m-%d")
 urls="".join(f"<url><loc>{BASE}{'' if f=='index.html' else f[:-5]}</loc><lastmod>{LM}</lastmod></url>" for f in ["index.html","gold.html","dollar.html","currencies.html","silver.html","news.html","weather.html","egypt-weather.html","metro.html","about.html","privacy.html"]+NEWPAGES+EXTRA)
+# guard: home and the price pages must carry the same source batch stamp from this same run
+_ih=open("index.html",encoding="utf-8").read(); _gh=open("gold.html",encoding="utf-8").read(); _dh=open("dollar.html",encoding="utf-8").read()
+if not (GOLDC in _ih and GOLDC in _gh):
+    raise SystemExit(f"build aborted: home and gold page disagree on the source time ({GOLDC})")
+if not (USDC in _ih and USDC in _dh):
+    raise SystemExit(f"build aborted: home and dollar page disagree on the source time ({USDC})")
+if f'id="lv-gold">{n(gold)} جنيه' not in _ih:
+    raise SystemExit("build aborted: home gold card does not match the gold average")
 open("sitemap.xml","w").write(f'<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">{urls}</urlset>')
 CORE=["index.html","gold.html","dollar.html","gold-21.html","weather.html","metro.html","gold-guide.html","governorates.html"]
 core="".join(f"<url><loc>{BASE}{'' if f=='index.html' else f[:-5]}</loc><lastmod>{LM}</lastmod></url>" for f in CORE)
