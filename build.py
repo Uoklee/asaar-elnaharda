@@ -80,9 +80,14 @@ now=datetime.datetime.now(ZoneInfo("Africa/Cairo"))
 UPD=now.strftime("%Y-%m-%d %H:%M")
 VER=now.strftime("%Y%m%d%H%M")
 OBS=min(A["GOLD21K-EGP"]["observedAt"],A["USD-EGP"]["observedAt"])
-OBSC=datetime.datetime.fromisoformat(OBS.replace("Z","+00:00")).astimezone(ZoneInfo("Africa/Cairo")).strftime("%H:%M بتاع %d/%m")
+AR_MONTHS=["يناير","فبراير","مارس","أبريل","مايو","يونيو","يوليو","أغسطس","سبتمبر","أكتوبر","نوفمبر","ديسمبر"]
+def ar_ts(dt):
+    h=dt.hour%12 or 12
+    p="صباحاً" if dt.hour<12 else "مساءً"
+    return f"{h}:{dt.minute:02d} {p}، {dt.day} {AR_MONTHS[dt.month-1]}"
+OBSC=ar_ts(datetime.datetime.fromisoformat(OBS.replace("Z","+00:00")).astimezone(ZoneInfo("Africa/Cairo")))
 def cairo_ts(iso):
-    return datetime.datetime.fromisoformat(iso.replace("Z","+00:00")).astimezone(ZoneInfo("Africa/Cairo")).strftime("%H:%M بتاع %d/%m")
+    return ar_ts(datetime.datetime.fromisoformat(iso.replace("Z","+00:00")).astimezone(ZoneInfo("Africa/Cairo")))
 def span(ts):
     u=sorted(set(t for t in ts if t))
     return "" if not u else (cairo_ts(u[0]) if len(u)==1 else f"من {cairo_ts(u[0])} إلى {cairo_ts(u[-1])}")
@@ -202,7 +207,7 @@ page("weather.html","طقس القاهرة النهاردة وتوقعات 7 أ�
 # metro
 body='''<h2>أسعار تذاكر مترو الأنفاق</h2>
 <p>سعر التذكرة بيتحدد بعدد المحطات اللي بتقطعها.</p>
-<table><tr><th>المسافة</th><th>جمهور</th><th>كبار السن فوق 60 والجيش والشرطة</th><th>ذوي الاحتياجات الخاصة</th></tr>
+<table><tr><th>المسافة</th><th>جمهور</th><th>كبار السن فوق 60 والجيش والشرطة</th><th>ذوي الإعاقة</th></tr>
 <tr><td>9 محطات</td><td>10 جنيه</td><td>5 جنيه</td><td>5 جنيه</td></tr>
 <tr><td>16 محطة</td><td>12 جنيه</td><td>6 جنيه</td><td>5 جنيه</td></tr>
 <tr><td>23 محطة</td><td>15 جنيه</td><td>8 جنيه</td><td>5 جنيه</td></tr>
@@ -228,7 +233,7 @@ page("egypt-weather.html","طقس محافظات مصر النهاردة","در�
 # about / privacy
 body=f'''<h2>عن الموقع</h2>
 <p>"أسعار النهاردة" موقع بيجمع في صفحة واحدة أسعار الذهب والدولار في مصر وطقس القاهرة وأسعار تذاكر المترو. الأرقام بتتحدث تلقائياً كذا مرة في اليوم من مصادر مذكورة تحت كل جدول.</p>
-<p>الموقع تابع لقناة يوتيوب <a href="{YT}" rel="noopener">Meridian World TV</a>، اللي بتنزل شورتات يومية بنفس المواضيع.</p>
+<p>الموقع تابع لقناة <a href="{YT}" rel="noopener">نشرة الجيب على يوتيوب (@MeridianWorldTV)</a>، اللي بتنزل شورتات يومية بنفس المواضيع.</p>
 <p>الأسعار استرشادية وللمعلومات فقط، وليست نصيحة مالية أو استثمارية. اتأكد دايماً من البائع أو البنك قبل أي معاملة.</p>'''
 page("about.html","عن موقع أسعار النهاردة","تعرف على موقع أسعار النهاردة ومصادر بياناته.",body)
 body='''<h2>سياسة الخصوصية</h2>
@@ -251,14 +256,19 @@ def pick(a):
 CN={"USD":"الدولار الأمريكي","EUR":"اليورو","GBP":"الجنيه الإسترليني","SAR":"الريال السعودي","AED":"الدرهم الإماراتي","KWD":"الدينار الكويتي","CAD":"الدولار الكندي","AUD":"الدولار الأسترالي","QAR":"الريال القطري","OMR":"الريال العماني","BHD":"الدينار البحريني","JOD":"الدينار الأردني","CNY":"اليوان الصيني"}
 CNJ=esc(json.dumps([[k+"-EGP",v] for k,v in CN.items()],ensure_ascii=False),quote=True)
 CURSPAN=span([A[k+"-EGP"]["observedAt"] for k in CN if k+"-EGP" in A])
+def med2(a,key):
+    l=sorted(x[key] for x in a["sellers"] if x.get(key))
+    return l[len(l)//2] if l else None
 crow=""
 for k,v in CN.items():
     a=A.get(k+"-EGP")
     if not a: continue
-    b=pick(a)
-    if b: crow+=f'<tr><td>{v}</td><td>{b["buy"]:.2f}</td><td>{b["sell"]:.2f}</td><td>{esc(name(b))}</td></tr>'
+    mb,ms=med2(a,"buy"),med2(a,"sell")
+    if mb is None or ms is None: continue
+    ncnt=len([x for x in a["sellers"] if x.get("sell")])
+    crow+=f'<tr><td>{v}</td><td>{mb:.2f}</td><td>{ms:.2f}</td><td>متوسط {ncnt} بنك</td></tr>'
 body=f'''<h2>أسعار العملات مقابل الجنيه المصري النهاردة</h2>
-<p>سعر متوسط بين الجهات المدرجة، والجهة مكتوبة جنب كل سعر. "شراء منك" هو اللي بيدفعوه لما تبيع، و"بيع لك" هو اللي بتدفعه لما تشتري. الدولار له <a href="dollar.html">صفحة بتفاصيل كل بنك</a>.</p>
+<p>الرقم ده متوسط البنوك المدرجة لكل عملة، وعددها مكتوب جنبه، مش سعر بنك واحد. "شراء منك" هو اللي بيدفعوه لما تبيع، و"بيع لك" هو اللي بتدفعه لما تشتري. الدولار له <a href="dollar.html">صفحة بتفاصيل كل بنك</a>.</p>
 <div data-live="cur" data-map="{CNJ}" data-src="{CURSPAN}"><table><tr><th>العملة</th><th>شراء منك</th><th>بيع لك</th><th>عند</th></tr>{crow}</table></div>
 <p>المصدر: <a href="https://getdaleelak.com" rel="noopener">دليلك</a>. الأسعار استرشادية، اسأل البنك قبل أي معاملة.</p>'''
 page("currencies.html","أسعار العملات النهاردة في مصر | يورو وريال ودرهم","سعر اليورو والجنيه الإسترليني والريال السعودي والدرهم الإماراتي وباقي العملات مقابل الجنيه المصري النهاردة.",body)
@@ -357,7 +367,7 @@ spread=m21s-m21b
 CALC=f'data-s24="{m24s}" data-b24="{m24b}" data-s21="{m21s}" data-b21="{m21b}" data-s18="{m18s}" data-b18="{m18b}"'
 body=f'''<h2>دليل جرام الذهب في مصر</h2>
 <p class="sub" id="lv-time"></p>
-<p>الذهب في مصر بيتباع بالجرام، وسعر الجرام بيختلف حسب العيار. الصفحة دي بتشرح يعني إيه عيار، وإزاي تحسب تكلفة اللي بتشتريه أو بتبيعه، وإيه الفرق بين سعر الشراء والبيع. الأسعار تحت أسعار حية من دليلك.</p>
+<p>الذهب في مصر بيتباع بالجرام، وسعر الجرام بيختلف حسب العيار. الصفحة دي بتشرح يعني إيه عيار، وإزاي تحسب تكلفة اللي بتشتريه أو بتبيعه، وإيه الفرق بين سعر الشراء والبيع. والأسعار اللي تحت أحدث أسعار من دليلك.</p>
 <div class="grid">
 <div class="card"><h2>🥇 متوسط محلات الصاغة – عيار 21</h2><div class="big" id="lv-gold">{n(gold)} جنيه</div><small class="ts" id="src-gold">آخر تحديث للمصدر: {GOLDC}</small><div class="sub" id="lv-gold-sub">متوسط سعر البيع عند {len(gs)} محلات صاغة، من {n(min(gl))} إلى {n(max(gl))} للجرام. ده متوسط محلات مش السعر الرسمي. السعر العالمي المحسوب {n(g21["global"]["value"])}.</div></div>
 <div class="card"><h2>الجنيه الذهب</h2><div class="big"><span id="lv-pound">{n(pds)}</span> جنيه</div><div class="sub">سعر البيع للقطعة (وسيط المحلات).</div></div>
@@ -369,8 +379,8 @@ body=f'''<h2>دليل جرام الذهب في مصر</h2>
 <div class="card" id="calc" {CALC}>
 <p><label>عدد الجرامات <input id="calc-g" type="number" min="0" step="0.5" value="10" style="width:90px;padding:6px"></label>
  <label>العيار <select id="calc-k" style="padding:6px"><option value="21">21</option><option value="24">24</option><option value="18">18</option></select></label></p>
-<p>لو بتشتري (سعر البيع للمشتري): <b id="calc-buy">-</b> جنيه تقريباً، من غير مصنعية.</p>
-<p>لو بتبيع (سعر الشراء من المحل): <b id="calc-sell">-</b> جنيه تقريباً.</p>
+<p>لو بتشتري (سعر البيع للمشتري): <b id="calc-buy">…</b> <span id="calc-buy-u">جنيه تقريباً، من غير مصنعية.</span></p>
+<p>لو بتبيع (سعر الشراء من المحل): <b id="calc-sell">…</b> <span id="calc-sell-u">جنيه تقريباً.</span></p>
 <p class="sub">الحساب بوسيط أسعار المحلات من دليلك، تقدير استرشادي مش سعر نهائي.</p>
 </div>
 <h2>الفرق بين سعر الشراء والبيع</h2>
