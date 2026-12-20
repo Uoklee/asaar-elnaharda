@@ -292,7 +292,7 @@ for fn,a,label,title,desc,note in KARAT_PAGES:
     piece=(label=="الجنيه الذهب")
     head="سعر الجنيه الذهب النهاردة في محلات الصاغة" if piece else f"سعر جرام الذهب {label} النهاردة في محلات الصاغة"
     unit="للقطعة" if piece else "للجرام"
-    tbl=f"{label} (جنيه للقطعة)" if piece else f"{label} (جنيه للجرام)"
+    tbl="سعر الجنيه الذهب (للقطعة)" if piece else "سعر جرام " + label + " (جنيه للجرام)"
     body=f'''<h2>{head}</h2>
 <p class="sub" id="lv-time"></p>
 <p>{note}</p>
