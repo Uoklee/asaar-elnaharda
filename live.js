@@ -14,21 +14,23 @@ var calc=function(){
 };
 if(document.getElementById('calc')){['calc-g','calc-k'].forEach(function(i){var e=document.getElementById(i);e.addEventListener('input',calc);e.addEventListener('change',calc)});calc()}
 var AR=function(s){return s};
+var AR_M=['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
 var HH=function(d){return d.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit',timeZone:'Africa/Cairo'})};
 var DD=function(d){return d.toLocaleDateString('en-GB',{day:'numeric',month:'numeric',timeZone:'Africa/Cairo'})};
+var fmtTS=function(d){var h24=+d.toLocaleString('en-GB',{hour:'2-digit',hour12:false,timeZone:'Africa/Cairo'});var mi=d.toLocaleString('en-GB',{minute:'2-digit',timeZone:'Africa/Cairo'});var dd=+d.toLocaleString('en-GB',{day:'numeric',timeZone:'Africa/Cairo'});var mm=+d.toLocaleString('en-GB',{month:'numeric',timeZone:'Africa/Cairo'});return (h24%12||12)+':'+mi+' '+(h24<12?'صباحاً':'مساءً')+'، '+dd+' '+AR_M[mm-1]};
 var OBS={};
 var stat=function(iso,live,bad,src){
  var e=document.getElementById('lv-stat');if(!e)return;
  var d=new Date(iso||e.getAttribute('data-gen'));if(isNaN(d))return;
  var age=(Date.now()-d.getTime())/36e5,old=bad||age>6||!live;
- var when=HH(d)+' \u0628\u062a\u0627\u0639 '+DD(d);
+ var when=fmtTS(d);
  var ts=document.querySelectorAll('.ts[data-live-ts]');for(var i=0;i<ts.length;i++)ts[i].parentNode.removeChild(ts[i]);
  var lab='آخر تحديث للأسعار: '+when+' بتوقيت القاهرة، وهو أقدم سعر في الصفحة. أسعار المصدر بتتجاب من السيرفر كل ما الصفحة تفتح'+(src==='browser'?'. والأرقام دي اتأكدت من المتصفح.':'.');
  var tx=old?'<b>آخر سعر متاح</b>: '+when+' بتوقيت القاهرة، وهو أقدم سعر في الصفحة. '+(live?'البيانات قديمة نسبياً وممكن تكون اتغيرت.':'ومقدرناش نجيب التحديث الحي دلوقتي.'):lab;
  e.className='stat'+(old?' old':'');e.innerHTML=tx;
  var sel=['#lv-gold','#lv-usd','[data-live]','#calc','#lv-l1'].join(',');
  var els=document.querySelectorAll(sel);
- for(var k=0;k<els.length;k++){var e=els[k];var ai=e.getAttribute('data-asset')||({'lv-gold':'GOLD21K-EGP','lv-usd':'USD-EGP','lv-gold-p':'GOLD21K-EGP','lv-usd-p':'USD-EGP','calc':'GOLD21K-EGP'}[e.id]||null);var w=null,per=false;if(ai&&OBS[ai]&&OBS[ai].observedAt&&!old){var od=new Date(OBS[ai].observedAt);if(!isNaN(od)){w=HH(od)+' بتاع '+DD(od);per=true}}if(!per&&e.getAttribute('data-src')){w=e.getAttribute('data-src');per=true}var nx=e.nextElementSibling,ex=(nx&&nx.tagName==='SMALL'&&/(^|\s)ts(\s|$)/.test(nx.className))?nx:null;if(!per&&ex)continue;if(!per)w=when;var txt=(old?'آخر سعر متاح من ':'آخر تحديث')+(per?' للمصدر: ':' ')+w;if(ex){ex.textContent=txt;ex.className='ts'+(old?' old':'');ex.setAttribute('data-live-ts','1')}else{var s=document.createElement('small');s.className='ts'+(old?' old':'');s.setAttribute('data-live-ts','1');s.textContent=txt;e.parentNode.insertBefore(s,e.nextSibling)}}
+ for(var k=0;k<els.length;k++){var e=els[k];var ai=e.getAttribute('data-asset')||({'lv-gold':'GOLD21K-EGP','lv-usd':'USD-EGP','lv-gold-p':'GOLD21K-EGP','lv-usd-p':'USD-EGP','calc':'GOLD21K-EGP'}[e.id]||null);var w=null,per=false;if(ai&&OBS[ai]&&OBS[ai].observedAt&&!old){var od=new Date(OBS[ai].observedAt);if(!isNaN(od)){w=fmtTS(od);per=true}}if(!per&&e.getAttribute('data-src')){w=e.getAttribute('data-src');per=true}var nx=e.nextElementSibling,ex=(nx&&nx.tagName==='SMALL'&&/(^|\s)ts(\s|$)/.test(nx.className))?nx:null;if(!per&&ex)continue;if(!per)w=when;var txt=(old?'آخر سعر متاح من ':'آخر تحديث')+(per?' للمصدر: ':' ')+w;if(ex){ex.textContent=txt;ex.className='ts'+(old?' old':'');ex.setAttribute('data-live-ts','1')}else{var s=document.createElement('small');s.className='ts'+(old?' old':'');s.setAttribute('data-live-ts','1');s.textContent=txt;e.parentNode.insertBefore(s,e.nextSibling)}}
 };
 var sd=document.getElementById('lv-stat');if(sd){stat(null,true,sd.getAttribute('data-stale')==='1');sd.insertAdjacentText('beforeend',' بنراجع آخر أسعار المصدر دلوقتي…');}
 if(!document.querySelector('[data-live],#lv-gold,#lv-usd,#lv-l1,#calc'))return;
@@ -86,7 +88,13 @@ fetch('https://getdaleelak.com/api/v1/feed.json',priceOptions).then(function(r){
  };
  var PT=function(el,h1){
   var map=JSON.parse(el.getAttribute('data-map')),rows='';
-  map.forEach(function(m){var a=A[m[0]];if(!a)return;var b=pick(a);if(b){if(!ok(b.buy)||!ok(b.sell))throw 0;rows+='<tr><td>'+E(m[1])+'</td><td>'+F(b.buy,2)+'</td><td>'+F(b.sell,2)+'</td><td>'+E(nm(b))+'</td></tr>'}});
+  var isCur=(el.getAttribute('data-live')==='cur');
+  map.forEach(function(m){var a=A[m[0]];if(!a)return;
+    if(isCur){var bu=[],se=[];(a.sellers||[]).forEach(function(s){if(ok(s.buy))bu.push(s.buy);if(ok(s.sell))se.push(s.sell)});
+      if(!bu.length||!se.length)throw 0;bu.sort(function(x,y){return x-y});se.sort(function(x,y){return x-y});
+      var mb=bu[Math.floor(bu.length/2)],ms=se[Math.floor(se.length/2)];
+      rows+='<tr><td>'+E(m[1])+'</td><td>'+F(mb,2)+'</td><td>'+F(ms,2)+'</td><td>'+E('متوسط '+se.length+' بنك')+'</td></tr>';return;}
+    var b=pick(a);if(b){if(!ok(b.buy)||!ok(b.sell))throw 0;rows+='<tr><td>'+E(m[1])+'</td><td>'+F(b.buy,2)+'</td><td>'+F(b.sell,2)+'</td><td>'+E(nm(b))+'</td></tr>'}});
   if(!rows)throw 0;
   return '<table><tr><th>'+h1+'</th><th>\u0634\u0631\u0627\u0621 \u0645\u0646\u0643</th><th>\u0628\u064a\u0639 \u0644\u0643</th><th>\u0639\u0646\u062f</th></tr>'+rows+'</table>';
  };
