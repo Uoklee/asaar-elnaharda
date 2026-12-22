@@ -125,7 +125,7 @@ def page(fn,title,desc,body,h1=None):
 <header><h1><a href="index.html">{esc(h1 or "أسعار النهاردة")}</a></h1><p>الذهب، الدولار، الطقس، ومترو القاهرة. بتتحدث كل يوم.</p></header>
 <nav>{nav}</nav><main>{stat}{body}
 <a class="yt" href="{YT}" rel="noopener">شوف الشورتات على يوتيوب</a></main>
-<footer>آخر تحديث: {UPD} (وقت بناء الموقع، توقيت القاهرة)<br>أسعار الذهب والدولار من <a href="https://getdaleelak.com" rel="noopener">دليلك (getdaleelak.com)</a>، الطقس من <a href="https://open-meteo.com" rel="noopener">Open-Meteo</a>، المترو من <a href="https://www.cairo.gov.eg/ar/governorate-services/transportation-services/metro/metro-tickets/" rel="noopener">محافظة القاهرة</a>. الأسعار استرشادية وليست نصيحة مالية، اتأكد من البائع قبل الشراء.<br><b>تابعنا:</b> <a href="{YT}" rel="noopener">قناة نشرة الجيب على يوتيوب</a> · <a href="{AYYAM}" rel="noopener">قناة أيام</a><br><a href="about.html">عن الموقع</a> · <a href="privacy.html">سياسة الخصوصية</a> · <a href="all.html">كل الصفحات</a></footer>
+<footer>آخر تحديث: {UPD} (وقت بناء الموقع، توقيت القاهرة)<br>أسعار الذهب والدولار من <a href="https://getdaleelak.com" rel="noopener">دليلك (getdaleelak.com)</a>، الطقس من <a href="https://open-meteo.com" rel="noopener">Open-Meteo</a>، المترو من <a href="https://www.cairo.gov.eg/ar/governorate-services/transportation-services/metro/metro-tickets/" rel="noopener">محافظة القاهرة</a>. الأسعار استرشادية وليست نصيحة مالية، اتأكد من البائع قبل الشراء.<br><b>تابعنا:</b> <a href="{YT}" rel="noopener">قناة نشرة الجيب على يوتيوب</a> · <a href="{AYYAM}" rel="noopener">قناة أيام</a><br><a href="about.html">عن الموقع</a> · <a href="privacy.html">سياسة الخصوصية</a> · <a href="history.html">أرشيف الأسعار</a> · <a href="all.html">كل الصفحات</a></footer>
 <script src="live.js?v={VER}" charset="utf-8" defer></script>
 <script src="wx.js?v={VER}" charset="utf-8" defer></script>
 </body></html>'''
@@ -149,6 +149,52 @@ us=[s["sell"] for s in u["sellers"] if s.get("sell")]
 tmax=w["temperature_2m_max"][0] if w else None; tmin=w["temperature_2m_min"][0] if w else None
 wx_card=f"{tmax:.0f}° / {tmin:.0f}°" if w else "غير متاح"
 wx_cairo=f"النهاردة العظمى {tmax:.0f}° والصغرى {tmin:.0f}° مئوية." if w else WX_UNAVAILABLE
+
+# --- price history: the source's own daily range, merged into history.json so the archive outlives its 30-day window
+HIST="history.json"
+try:
+    _hist={r["d"]:r for r in json.load(open(HIST,encoding="utf-8")) if isinstance(r,dict) and r.get("d")}
+except Exception:
+    _hist={}
+def _merge(aid):
+    _gold=aid.startswith("GOLD")
+    for _pt in ((A.get(aid) or {}).get("series") or []):
+        _d=_pt.get("date"); _lo=_pt.get("sellLo"); _hi=_pt.get("sellHi")
+        if not _d or _lo is None or _hi is None: continue
+        _r=_hist.setdefault(_d,{"d":_d})
+        _r["glo" if _gold else "ulo"]=round(float(_lo),2)
+        _r["ghi" if _gold else "uhi"]=round(float(_hi),2)
+_merge("GOLD21K-EGP"); _merge("USD-EGP")
+_today=datetime.datetime.now(ZoneInfo("Africa/Cairo")).strftime("%Y-%m-%d")
+_r=_hist.setdefault(_today,{"d":_today})
+_r.setdefault("glo",round(min(gl),2)); _r.setdefault("ghi",round(max(gl),2))
+_r.setdefault("ulo",round(min(us),2)); _r.setdefault("uhi",round(max(us),2))
+_hist=sorted(_hist.values(),key=lambda r:r["d"],reverse=True)
+json.dump(_hist,open(HIST,"w",encoding="utf-8"),ensure_ascii=False,indent=1)
+def _arday(s):
+    _d=datetime.date.fromisoformat(s); return f"{_d.day} {AR_MONTHS[_d.month-1]} {_d.year}"
+def _rng(r,pfx,d=0):
+    lo=r.get(pfx+"lo"); hi=r.get(pfx+"hi")
+    if lo is None or hi is None: return "—","—"
+    return f"من {n(lo,d)} إلى {n(hi,d)}", n((lo+hi)/2,d)
+_hr="".join(f'<tr><td>{_arday(r["d"])}</td><td>{_rng(r,"g",0)[0]}</td><td>{_rng(r,"g",0)[1]}</td><td>{_rng(r,"u",2)[0]}</td><td>{_rng(r,"u",2)[1]}</td></tr>' for r in _hist[:180])
+with open("history.csv","w",encoding="utf-8") as _f:
+    _f.write("date,gold21_sell_min,gold21_sell_max,gold21_sell_mid,usd_sell_min,usd_sell_max,usd_sell_mid\n")
+    for _r2 in sorted(_hist,key=lambda r:r["d"]):
+        _g=_rng(_r2,"g"); _u=_rng(_r2,"u")
+        _gm=_r2.get("glo"); _gh=_r2.get("ghi"); _um=_r2.get("ulo"); _uh=_r2.get("uhi")
+        _f.write("%s,%s,%s,%s,%s,%s,%s\n"%(_r2["d"],
+            "" if _gm is None else _gm, "" if _gh is None else _gh, "" if _gm is None or _gh is None else round((_gm+_gh)/2),
+            "" if _um is None else _um, "" if _uh is None else _uh, "" if _um is None or _uh is None else round((_um+_uh)/2,2)))
+_gold_days=[r for r in _hist if r.get("glo") is not None]
+page("history.html","أرشيف أسعار الذهب والدولار في مصر يوم بيوم",
+ "جدول يومي لسعر جرام الذهب عيار 21 وسعر الدولار في مصر، بالتاريخ ووقت رصد المصدر. صفحة ثابتة تقدر تنقل منها الأرقام.",
+ f'''<h2>أرشيف الأسعار يوم بيوم</h2>
+<p>كل صف هو سعر يوم واحد، من نفس المصدر اللي بيغذي باقي الموقع (<a href="https://getdaleelak.com" rel="noopener">دليلك</a>). المدى هو أقل وأعلى سعر بيع مسجّل في اليوم، والمتوسط هو منتصف المدى. الصفحة دي بتتحفظ عندنا يوم بعد يوم، فالأرقام القديمة مش بتتمسح لما المصدر يشيلها من نافذته.</p>
+<div class="stat">عندنا <b>{len(_gold_days)}</b> يوم مسجّل، من {_arday(_gold_days[-1]["d"])} لحد {_arday(_gold_days[0]["d"])}.</div>
+<div style="overflow-x:auto"><table><thead><tr><th>اليوم</th><th>ذهب عيار 21 (بيع)</th><th>متوسط الذهب</th><th>الدولار (بيع)</th><th>متوسط الدولار</th></tr></thead><tbody>{_hr}</tbody></table></div>
+<p class="sub">الأسعار استرشادية ومش نصيحة مالية. نفس البيانات متاحة كملف <a href="history.csv">CSV</a> لو حبيت تستخدمها أو تقتبسها.</p>
+<p>الصفحات الحية: <a href="gold.html">أسعار الذهب النهاردة</a> · <a href="dollar.html">سعر الدولار النهاردة</a> · <a href="gold-guide.html">دليل جرام الذهب</a>.</p>''')
 # index
 body=f'''<div class="grid">
 <div class="card"><h2><a href="gold.html">🥇 متوسط محلات الصاغة – عيار 21</a></h2><div class="big" id="lv-gold">{n(gold)} جنيه</div><small class="ts" id="src-gold">آخر تحديث للمصدر: {GOLDC}</small><div class="sub" id="lv-gold-sub">متوسط سعر البيع عند {len(gs)} محلات صاغة، من {n(min(gl))} إلى {n(max(gl))} للجرام. ده متوسط محلات مش السعر الرسمي. السعر العالمي المحسوب {n(g21["global"]["value"])}.</div></div>
@@ -156,7 +202,7 @@ body=f'''<div class="grid">
 <div class="card"><h2><a href="weather.html">⛅ طقس القاهرة</a></h2><div class="big" id="wx-card" data-lat="30.04" data-lon="31.24">{wx_card}</div><div class="sub">العظمى والصغرى النهاردة.</div></div>
 <div class="card"><h2><a href="metro.html">🚇 المترو</a></h2><div class="big">10 إلى 20 جنيه</div><div class="sub">حسب عدد المحطات.</div></div>
 </div>
-<h2>صفحات الأسعار</h2><p>كل صفحة فيها الجدول الكامل والمصدر: <a href="gold.html">أسعار الذهب</a>، <a href="dollar.html">سعر الدولار</a>، <a href="currencies.html">أسعار العملات</a>، <a href="silver.html">سعر الفضة</a>، <a href="news.html">ملخص النهاردة</a>، <a href="weather.html">طقس القاهرة</a>، <a href="egypt-weather.html">طقس كل المحافظات</a>، <a href="metro.html">أسعار تذاكر المترو</a>، <a href="gold-guide.html">دليل جرام الذهب</a>، <a href="governorates.html">الأسعار والطقس في كل محافظة</a>.</p>'''
+<h2>صفحات الأسعار</h2><p>كل صفحة فيها الجدول الكامل والمصدر: <a href="gold.html">أسعار الذهب</a>، <a href="dollar.html">سعر الدولار</a>، <a href="currencies.html">أسعار العملات</a>، <a href="silver.html">سعر الفضة</a>، <a href="news.html">ملخص النهاردة</a>، <a href="weather.html">طقس القاهرة</a>، <a href="egypt-weather.html">طقس كل المحافظات</a>، <a href="metro.html">أسعار تذاكر المترو</a>، <a href="gold-guide.html">دليل جرام الذهب</a>، <a href="governorates.html">الأسعار والطقس في كل محافظة</a>، <a href="history.html">أرشيف الأسعار يوم بيوم</a>.</p>'''
 if VIDEOS:
     items="".join(f'<li><a href="https://www.youtube.com/watch?v={v}" rel="noopener">{esc(t)}</a> <span class="sub">{d}</span></li>' for v,t,d in VIDEOS)
     body+=f'<h2>آخر الفيديوهات من القناة</h2><ul class="vids">{items}</ul><p class="sub"><a href="{YT}" rel="noopener">كل الفيديوهات على قناة نشرة الجيب</a> · <a href="{AYYAM}" rel="noopener">فيديوهات كوميدية على أيام</a></p>'
@@ -440,7 +486,7 @@ def _li(f):
     _seen.add(f); return f'<li><a href="{f}">{esc(_TITLES.get(f,f))}</a></li>'
 _SECS=[]
 for _name,_fs in [("الأسعار","index.html gold.html dollar.html currencies.html silver.html news.html weather.html egypt-weather.html metro.html".split()),
-                  ("أدلة","gold-guide.html governorates.html".split())]:
+                  ("أدلة","gold-guide.html governorates.html history.html".split())]:
     _l="".join(_li(f) for f in _fs)
     if _l: _SECS.append(f"<h2>{_name}</h2><ul>{_l}</ul>")
 _l="".join(_li(f) for f in GP)
@@ -452,7 +498,7 @@ page("all.html","كل صفحات أسعار النهاردة","فهرس كل ص�
      f"<h2>كل صفحات الموقع</h2><p>{_NP} صفحة، كلها بتتحدث أوتوماتيك.</p>"+"".join(_SECS)+'<p><a href="index.html">ارجع للرئيسية</a></p>')
 EXTRA=["gold-guide.html","governorates.html"]+GP
 LM=now.strftime("%Y-%m-%d")
-_ALLP=["index.html","gold.html","dollar.html","currencies.html","silver.html","news.html","weather.html","egypt-weather.html","metro.html","about.html","privacy.html","all.html"]+NEWPAGES+EXTRA
+_ALLP=["index.html","gold.html","dollar.html","currencies.html","silver.html","news.html","weather.html","egypt-weather.html","metro.html","about.html","privacy.html","history.html","all.html"]+NEWPAGES+EXTRA
 urls="".join(f"<url><loc>{BASE}{'' if f=='index.html' else f[:-5]}</loc><lastmod>{LM}</lastmod></url>" for f in _ALLP)
 # guard: home and the price pages must carry the same source batch stamp from this same run
 _ih=open("index.html",encoding="utf-8").read(); _gh=open("gold.html",encoding="utf-8").read(); _dh=open("dollar.html",encoding="utf-8").read()
