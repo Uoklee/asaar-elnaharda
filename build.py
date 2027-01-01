@@ -138,6 +138,9 @@ def page(fn,title,desc,body,h1=None):
     except OSError:
         old=None
     if old is not None and _norm(old)==_norm(out):
+        if old!=out:
+            # content unchanged, but the build stamp / asset version must not go stale
+            open(fn,"w",encoding="utf-8").write(out); WROTE.append(fn); return
         SKIPPED.append(fn); return
     open(fn,"w",encoding="utf-8").write(out); WROTE.append(fn)
 # data
@@ -549,8 +552,14 @@ except Exception as _e: print("indexnow failed",_e,flush=True)
 
 
 open("_headers","w").write("""/*
-  Cache-Control: public, max-age=0, must-revalidate
-  CDN-Cache-Control: max-age=0
+  Cache-Control: no-cache, must-revalidate
+  CDN-Cache-Control: no-store
+
+/live.js
+  Cache-Control: public, max-age=31536000, immutable
+
+/wx.js
+  Cache-Control: public, max-age=31536000, immutable
 """)
 
 # redirect stubs for the old github.io copy (served from /docs)
