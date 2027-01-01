@@ -556,10 +556,16 @@ open("_headers","w").write("""/*
   CDN-Cache-Control: no-store
 
 /live.js
+  ! Cache-Control
+  ! CDN-Cache-Control
   Cache-Control: public, max-age=31536000, immutable
+  CDN-Cache-Control: max-age=31536000
 
 /wx.js
+  ! Cache-Control
+  ! CDN-Cache-Control
   Cache-Control: public, max-age=31536000, immutable
+  CDN-Cache-Control: max-age=31536000
 """)
 
 # redirect stubs for the old github.io copy (served from /docs)
