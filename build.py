@@ -606,6 +606,16 @@ CORE=["index.html","gold.html","dollar.html","gold-21.html","weather.html","metr
 core="".join(f"<url><loc>{BASE}{'' if f=='index.html' else f[:-5]}</loc><lastmod>{LM}</lastmod></url>" for f in CORE)
 open("sitemap-core.xml","w").write(f'<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">{core}</urlset>')
 open("robots.txt","w").write(f"User-agent: *\nAllow: /\nSitemap: {BASE}sitemap.xml\nSitemap: {BASE}sitemap-core.xml\n")
+
+# --- 301s من المسارات القديمة على نسخة github.io (uoklee.github.io/asaar-elnaharda/...)
+_rd=["/asaar-elnaharda / 301","/asaar-elnaharda/ / 301","/asaar-elnaharda/index.html / 301"]
+for _f in _ALLP:
+    _clean="/" if _f=="index.html" else "/"+_f[:-5]
+    if _clean=="/": continue
+    _rd.append(f"/asaar-elnaharda/{_f} {_clean} 301")
+    _rd.append(f"/asaar-elnaharda{_clean} {_clean} 301")
+_rd.append("/asaar-elnaharda/* /:splat 301")
+open("_redirects","w").write("\n".join(_rd)+"\n")
 # --- 404: صفحة مش موجودة، بترجع 404 حقيقي بدل نسخة من الرئيسية
 _404 = """<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>الصفحة مش موجودة | أسعار النهاردة</title><meta name="robots" content="noindex,follow">
