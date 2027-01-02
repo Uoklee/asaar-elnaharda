@@ -63,10 +63,10 @@ fetch('https://getdaleelak.com/api/v1/feed.json',priceOptions).then(function(r){
  if(document.getElementById('lv-gold')||document.getElementById('lv-gold-p')){
   var gs=g.sellers.filter(function(s){return ok(s.sell)}),gl=gs.map(function(s){return s.sell}).sort(function(a,b){return a-b});
   if(!gl.length||!ok(g.global.value))throw 0;
-  var gold=Math.round(gl.reduce(function(a,b){return a+b},0)/gl.length),lo=gl[0],hi=gl[gl.length-1];
+  var gold=Math.round((gl[0]+gl[gl.length-1])/2),lo=gl[0],hi=gl[gl.length-1];
   set('lv-gold',F(gold,0)+' جنيه');
-  set('lv-gold-sub','متوسط سعر البيع عند '+gs.length+' محلات صاغة، من '+F(lo,0)+' إلى '+F(hi,0)+' للجرام. ده متوسط محلات مش السعر الرسمي. السعر العالمي المحسوب '+F(g.global.value,0)+'.');
-  set('lv-gold-p','الرقم اللي فوق متوسط سعر البيع في '+gs.length+' محلات صاغة، والأرقام اللي بتتنشر في الأخبار سعر مرجعي منفصل، فممكن يختلفوا في الوقت أو في المرجع.');
+  set('lv-gold-sub','منتصف المدى عند '+gs.length+' محلات صاغة: من '+F(lo,0)+' إلى '+F(hi,0)+' للجرام، والرقم ده هو منتصف المدى. أسعار محلات مش السعر الرسمي. السعر العالمي المحسوب '+F(g.global.value,0)+'.');
+  set('lv-gold-p','الرقم اللي فوق هو منتصف المدى بين أقل وأعلى سعر بيع عند '+gs.length+' محلات صاغة، والأرقام اللي بتتنشر في الأخبار سعر مرجعي منفصل، فممكن يختلفوا في الوقت أو في المرجع.');
  }
  if(document.getElementById('lv-usd')||document.getElementById('lv-usd-p')){
   var nbe=u.sellers.filter(function(s){return /NBE/.test(s.seller)&&ok(s.sell)});
@@ -92,8 +92,8 @@ fetch('https://getdaleelak.com/api/v1/feed.json',priceOptions).then(function(r){
   map.forEach(function(m){var a=A[m[0]];if(!a)return;
     if(isCur){var bu=[],se=[];(a.sellers||[]).forEach(function(s){if(ok(s.buy))bu.push(s.buy);if(ok(s.sell))se.push(s.sell)});
       if(!bu.length||!se.length)throw 0;bu.sort(function(x,y){return x-y});se.sort(function(x,y){return x-y});
-      var mb=bu[Math.floor(bu.length/2)],ms=se[Math.floor(se.length/2)];
-      rows+='<tr><td>'+E(m[1])+'</td><td>'+F(mb,2)+'</td><td>'+F(ms,2)+'</td><td>'+E('متوسط '+se.length+' بنك')+'</td></tr>';return;}
+      var mb=(bu[0]+bu[bu.length-1])/2,ms=(se[0]+se[se.length-1])/2;
+      rows+='<tr><td>'+E(m[1])+'</td><td>'+F(mb,2)+'</td><td>'+F(ms,2)+'</td><td>'+E('منتصف مدى '+se.length+' بنك')+'</td></tr>';return;}
     var b=pick(a);if(b){if(!ok(b.buy)||!ok(b.sell))throw 0;rows+='<tr><td>'+E(m[1])+'</td><td>'+F(b.buy,2)+'</td><td>'+F(b.sell,2)+'</td><td>'+E(nm(b))+'</td></tr>'}});
   if(!rows)throw 0;
   return '<table><tr><th>'+h1+'</th><th>\u0634\u0631\u0627\u0621 \u0645\u0646\u0643</th><th>\u0628\u064a\u0639 \u0644\u0643</th><th>\u0639\u0646\u062f</th></tr>'+rows+'</table>';
